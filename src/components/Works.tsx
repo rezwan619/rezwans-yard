@@ -214,7 +214,7 @@ export default function Works() {
 
         <div className="flex justify-center mt-12 md:mt-16">
           <a
-            href="https://dribbble.com/rezwandesign"
+            href="https://www.figma.com/design/75wfIuNcOhQWAjq9f75Pa2/Design-Share?node-id=278-5654&t=Wg43rTOF3J7AhuE8-1"
             target="_blank"
             rel="noreferrer"
             className="group inline-flex items-center gap-2 hover:gap-3 transition-all bg-primary rounded-full pl-5 sm:pl-6 pr-1.5 py-1.5"
