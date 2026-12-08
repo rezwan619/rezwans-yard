@@ -3,7 +3,7 @@ import { motion, useScroll, useTransform, MotionValue } from 'framer-motion'
 import WordsPullUpMultiStyle from './WordsPullUpMultiStyle'
 
 const BODY_TEXT =
-  'Over the last six years, I have partnered with clients across the UAE, UK, US, Australia, and Europe — applying deep UX/UI craft and conversion rate optimization to product interfaces and websites in Figma for SaaS, Fintech, E-commerce, Education, Trading, and Hospitality brands.'
+  'For nearly five years, I have worked with DTC, SaaS, fintech, and e-commerce brands from the UAE to the US — at ApexCRO, Loudface, and Creative Aliens. I design conversion-led landing pages, AI product visuals, and UGC-style video with Figma, Midjourney, Higgsfield, and CapCut, then refine each idea with A/B tests — including an 8% landing-page conversion lift.'
 
 interface AnimatedLetterProps {
   char: string
@@ -33,7 +33,7 @@ export default function About() {
     <section className="bg-black py-24 md:py-32 px-4 md:px-6">
       <div className="bg-[#101010] rounded-2xl md:rounded-[2rem] max-w-6xl mx-auto px-6 sm:px-10 md:px-16 py-20 md:py-28 text-center">
         <p className="text-primary text-[10px] sm:text-xs uppercase tracking-[0.25em] mb-8 md:mb-12">
-          UX/UI design
+          Performance creative
         </p>
 
         <WordsPullUpMultiStyle
@@ -41,11 +41,11 @@ export default function About() {
           segments={[
             { text: 'I am Rezwan Islam Nahid,', className: 'font-normal' },
             {
-              text: 'a senior UX/UI designer.',
+              text: 'a performance creative designer.',
               className: 'italic font-serif font-normal',
             },
             {
-              text: 'Fluent in user research, design systems, prototyping, and conversion rate optimization — UX and UI as one craft.',
+              text: 'Fluent in conversion-led UX/UI, AI marketing visuals, and UGC-style video — creative built to test and to sell.',
               className: 'font-normal',
             },
           ]}
