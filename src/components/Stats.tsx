@@ -11,22 +11,22 @@ const STATS: Stat[] = [
   {
     label: 'Delivered',
     value: '80+',
-    desc: 'Projects shipped across e-commerce, SaaS, finance, and hospitality.',
+    desc: 'Projects shipped across DTC, e-commerce, SaaS, and fintech.',
   },
   {
     label: 'Lift',
-    value: '+35%',
-    desc: 'Average uplift in client signups and conversion after A/B-tested redesigns.',
+    value: '+8%',
+    desc: 'Landing-page conversion lift from A/B-tested offers, headlines, and CTAs.',
   },
   {
     label: 'Faster',
-    value: '40%',
-    desc: 'Production speed-up from reusable Figma design systems.',
+    value: '~40%',
+    desc: 'Faster design production from a reusable Figma design-system workflow.',
   },
   {
     label: 'Tenure',
-    value: '6+',
-    desc: 'Years of agency-grade UI/UX and conversion-led design.',
+    value: '~5',
+    desc: 'Years of performance creative, UX/UI, and conversion-led design.',
   },
 ]
 
