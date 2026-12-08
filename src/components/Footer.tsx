@@ -78,9 +78,9 @@ export default function Footer() {
                 </sup>
               </p>
               <p className="text-gray-500 text-xs sm:text-sm mt-3 max-w-sm">
-                The independent studio of Rezwan Islam Nahid — senior UX/UI
-                designer, conversion rate optimization specialist, six years
-                agency-trained.
+                The independent studio of Rezwan Islam Nahid — performance
+                creative designer, marketing artist, and AI UGC and video
+                maker.
               </p>
             </div>
 

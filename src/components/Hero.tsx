@@ -70,11 +70,10 @@ export default function Hero() {
                 style={{ lineHeight: 1.2 }}
               >
                 Rezwan's yard is the working studio of Rezwan Islam Nahid — a
-                senior UX/UI designer with deep command of user experience and
-                conversion rate optimization, crafting product interfaces and
-                websites in Figma for e-commerce, SaaS, finance, and hospitality
-                brands. Six years of agency work, shipped under tight one-month
-                timelines.
+                performance creative designer and marketing artist. Conversion-led
+                landing pages, AI product visuals, and UGC-style video for DTC,
+                SaaS, fintech, and e-commerce brands. Nearly five years of remote
+                work, shaped by A/B-test results.
               </motion.p>
 
               <motion.div
