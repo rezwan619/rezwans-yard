@@ -9,47 +9,47 @@ interface ToolGroup {
 
 const GROUPS: ToolGroup[] = [
   {
-    label: 'Design',
+    label: 'Video & creative',
     tools: [
-      'Figma',
-      'Auto-layout',
-      'Variables',
-      'Components',
-      'Prototyping',
-      'Design systems',
-    ],
-  },
-  {
-    label: 'Build',
-    tools: [
-      'Webflow',
-      'WordPress',
-      'TailwindCSS',
-      'HTML / CSS',
-      'JavaScript',
-      'Bootstrap',
+      'Higgsfield (AI UGC)',
+      'CapCut',
+      'Photoshop',
+      'Illustrator',
+      'Short-form video',
+      'Static ad visuals',
     ],
   },
   {
     label: 'AI workflow',
     tools: [
-      'Claude',
-      'Cursor',
-      'v0',
       'Midjourney',
-      'Sora',
-      'Figma AI / Make',
+      'GPT image generation',
+      'Figma AI',
+      'Claude',
+      'Creative variations',
+      'Product storytelling',
     ],
   },
   {
-    label: 'Practice',
+    label: 'Design & build',
     tools: [
-      'UX research',
-      'Heuristic review',
+      'Figma',
+      'Design systems',
+      'Responsive web / mobile UX',
+      'Shopify',
+      'Webflow',
+      'WordPress',
+    ],
+  },
+  {
+    label: 'CRO & measurement',
+    tools: [
       'A/B testing',
-      'CRO',
-      'Wireframing',
-      'Client comms',
+      'Landing-page CVR',
+      'Headline / CTA testing',
+      'Offer positioning',
+      'Mobile funnels',
+      'CTR · ROAS · CPI',
     ],
   },
 ]
@@ -104,8 +104,8 @@ export default function Toolkit() {
             ]}
           />
           <p className="text-gray-500 text-xs sm:text-sm md:text-base mt-4 max-w-md">
-            What's open on the second monitor every day — design, build, and
-            the AI layer that compresses the cycle.
+            What's open on the second monitor every day — AI video, marketing
+            visuals, design, and the tests that prove them.
           </p>
         </div>
 
