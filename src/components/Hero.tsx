@@ -1,6 +1,6 @@
 import { lazy, Suspense, useEffect, useRef, useState } from 'react'
 import { motion, useReducedMotion } from 'framer-motion'
-import { ArrowDown, ArrowRight } from 'lucide-react'
+import { ArrowDown } from 'lucide-react'
 
 const BustScene = lazy(() => import('./three/BustScene'))
 
@@ -130,22 +130,16 @@ export default function Hero() {
             AI-native product designer. Mobile-first UX, working prototypes built
             with Claude, and design systems in Figma — tested with real numbers.
           </p>
-          <div className="flex flex-wrap gap-2.5 mt-5">
-            <a
-              href="#impact"
-              className="group inline-flex items-center gap-2 hover:gap-3 transition-all bg-primary rounded-full pl-5 pr-1.5 py-1.5"
-            >
-              <span className="text-black font-medium text-sm">See case studies</span>
-              <span className="bg-black rounded-full w-8 h-8 flex items-center justify-center group-hover:scale-110 transition-transform">
-                <ArrowDown className="w-4 h-4 text-[#E1E0CC]" />
-              </span>
-            </a>
+          <div className="mt-5">
             <a
               href="/Rezwan_Islam_Nahid_CV.pdf"
               download
-              className="inline-flex items-center gap-2 rounded-full px-4 py-2.5 border border-[#E1E0CC]/25 text-[#E1E0CC] text-sm hover:bg-white/5 transition-colors"
+              className="group inline-flex items-center gap-2 hover:gap-3 transition-all bg-primary rounded-full pl-5 pr-1.5 py-1.5"
             >
-              CV <ArrowRight className="w-4 h-4" />
+              <span className="text-black font-medium text-sm">Download CV</span>
+              <span className="bg-black rounded-full w-8 h-8 flex items-center justify-center group-hover:scale-110 transition-transform">
+                <ArrowDown className="w-4 h-4 text-[#E1E0CC]" />
+              </span>
             </a>
           </div>
         </motion.div>
