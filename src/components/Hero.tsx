@@ -163,9 +163,6 @@ export default function Hero() {
           <span className="font-serif italic tracking-[-0.02em]">designer.</span>
         </motion.p>
 
-        <p className="hidden md:block absolute left-1/2 -translate-x-1/2 bottom-5 text-[10px] uppercase tracking-[0.3em] text-[#E1E0CC]/35 pointer-events-none">
-          Move your cursor across the bust
-        </p>
       </div>
     </section>
   )
