@@ -50,7 +50,7 @@ export default function Hero() {
     <section ref={sectionRef} className="h-[100svh] min-h-[680px] w-full p-3 md:p-6 bg-black">
       <div
         className="relative w-full h-full rounded-2xl md:rounded-[2rem] overflow-hidden"
-        style={{ background: 'radial-gradient(90% 80% at 50% 55%, #221d14 0%, #12100c 55%, #0a0a0a 100%)' }}
+        style={{ background: 'radial-gradient(90% 80% at 50% 50%, #9C2A17 0%, #8A2212 55%, #721A0D 100%)' }}
       >
         <div className="noise-overlay absolute inset-0 opacity-[0.2] mix-blend-overlay pointer-events-none" />
 
@@ -111,10 +111,10 @@ export default function Hero() {
             transition={{ duration: 0.8, delay: 0.9 + i * 0.15 }}
             className={`hidden lg:flex absolute ${s.pos} gap-2.5 pointer-events-none`}
           >
-            <span className="w-2.5 h-2.5 mt-[3px] bg-[#E2725B]" />
+            <span className="w-2.5 h-2.5 mt-[3px] bg-[#F2A93B]" />
             <span className="leading-tight">
               <span className="block text-[#E1E0CC] text-sm font-bold">{s.value}</span>
-              <span className="block text-[#E1E0CC]/55 text-[10px] uppercase tracking-[0.18em]">{s.label}</span>
+              <span className="block text-[#E1E0CC]/70 text-[10px] uppercase tracking-[0.18em]">{s.label}</span>
             </span>
           </motion.div>
         ))}

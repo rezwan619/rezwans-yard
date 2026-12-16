@@ -247,7 +247,7 @@ function Bust({ reduced }: { reduced: boolean }) {
         uCell: { value: CELL },
         uDpr: { value: 1 },
         uInk: { value: hexToVec3('#E6DFC8') },
-        uAccent: { value: hexToVec3('#E2725B') },
+        uAccent: { value: hexToVec3('#F2A93B') },
         uTrail: { value: trail.tex },
       },
     })
