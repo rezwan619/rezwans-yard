@@ -13,7 +13,7 @@ const CHAT: { who: 'me' | 'claude'; text: string }[] = [
   { who: 'me', text: 'Align it to this UX/UI design lead role. Most elements should be interactive — three.js, WebGL, whatever it takes.' },
   { who: 'claude', text: 'Mapped each must-have in the job post to the site. Proposed 6 interactive parts, each proving one skill. About 20 hours.' },
   { who: 'me', text: "Let's do it." },
-  { who: 'claude', text: 'Built the dot-print portrait, the AI flow, the token playground and the case studies. Cut 31 MB of PDFs to 1.7 MB of images. Tested on desktop and phone.' },
+  { who: 'claude', text: 'Built the dot-print marble bust, the AI flow, the token playground and the case studies. Cut 31 MB of PDFs to 1.7 MB of images. Tested on desktop and phone.' },
 ]
 
 const SPLIT = [
