@@ -124,13 +124,17 @@ export default function Hero() {
           initial={{ y: 16, opacity: 0 }}
           animate={{ y: 0, opacity: 1 }}
           transition={{ duration: 0.8, delay: 0.6, ease }}
-          className="absolute left-5 sm:left-10 md:left-14 bottom-6 md:bottom-12 max-w-[20rem] md:max-w-xs"
+          className="absolute left-5 sm:left-10 md:left-14 bottom-6 md:bottom-12 max-w-[22rem] md:max-w-md"
         >
-          <p className="text-[#E1E0CC]/70 text-[13px] md:text-sm leading-relaxed">
-            AI-native product designer. Mobile-first UX, working prototypes built
-            with Claude, and design systems in Figma — tested with real numbers.
+          <p className="flex flex-wrap items-center gap-x-2.5 gap-y-1 text-[#E1E0CC]/85 text-[13px] md:text-sm">
+            {['AI-native', 'Mobile-first', 'Design systems'].map((w, i) => (
+              <span key={w} className="inline-flex items-center gap-2.5">
+                {i > 0 && <span aria-hidden className="w-1 h-1 bg-[#F2A93B]" />}
+                {w}
+              </span>
+            ))}
           </p>
-          <div className="mt-5">
+          <div className="mt-5 flex flex-wrap items-center gap-x-5 gap-y-3">
             <a
               href="/Rezwan_Islam_Nahid_CV.pdf"
               download
@@ -140,6 +144,12 @@ export default function Hero() {
               <span className="bg-black rounded-full w-8 h-8 flex items-center justify-center group-hover:scale-110 transition-transform">
                 <ArrowDown className="w-4 h-4 text-[#E1E0CC]" />
               </span>
+            </a>
+            <a
+              href="mailto:rezwannahid1996@gmail.com"
+              className="text-[#E1E0CC]/85 hover:text-[#E1E0CC] text-sm underline underline-offset-4 decoration-[#E1E0CC]/30 hover:decoration-[#E1E0CC] transition-colors"
+            >
+              rezwannahid1996@gmail.com
             </a>
           </div>
         </motion.div>
