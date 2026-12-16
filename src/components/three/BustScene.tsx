@@ -19,7 +19,7 @@ const IMG_H = 1402
 const IMG_ASPECT = IMG_W / IMG_H
 const EYE_L = [466, 445] // iris centres in the bust image, px
 const EYE_R = [667, 446]
-const LOOK_MAX = [9, 2.5] // furthest the irises move, image px
+const LOOK_MAX = [13, 3.5] // furthest the irises move, image px
 const CELL = 3 // css px per particle
 
 /* ---------- relief ---------- */
@@ -331,7 +331,7 @@ function Bust({ reduced }: { reduced: boolean }) {
       if (!reduced && p.inside) {
         const dx = p.x - ex
         const dy = p.y - ey
-        const k = 1 / (Math.hypot(dx, dy) + 260) // saturates far from the face
+        const k = 1 / (Math.hypot(dx, dy) + 180) // saturates far from the face
         tx = dx * k
         ty = dy * k
       }
