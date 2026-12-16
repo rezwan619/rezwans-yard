@@ -1,81 +1,93 @@
 import { Canvas, useFrame, useThree } from '@react-three/fiber'
+import { useTexture } from '@react-three/drei'
 import { useEffect, useMemo, useRef } from 'react'
 import * as THREE from 'three'
 
 /*
- * Hero bust, built the same way as the reference effect:
- * 1. Source: a short video of the bust turning on a black background
- *    (the still image is shown until the video is ready).
- * 2. Print: round halftone dots on a fixed screen grid. Each dot grows with
- *    brightness, so bright marble reads as cream with small dark holes.
- * 3. Cursor trail: where the mouse passes, the dots break into fine, calm
- *    grain that scatters sideways past the edges, then heals in about a second.
+ * Hero bust as dither particles.
+ * 1. Relief: the bust image pushed out by a depth map, turning calmly, drawn
+ *    into an offscreen image every frame.
+ * 2. Dither: a fixed screen grid of tiny square particles. Each particle shows
+ *    if the bust is bright enough at its home spot (ordered 4x4 Bayer dither),
+ *    which gives the fine crosshatch look.
+ * 3. Magnet: the cursor pushes nearby particles away, each with its own
+ *    strength and angle, so they scatter like dust. A spring pulls every
+ *    particle back home when the cursor leaves.
  */
 
-const VIDEO_SRC = '/bust-turn.mp4'
-const STILL_SRC = '/bust.webp'
+const IMG_ASPECT = 1122 / 1402
+const CELL = 3 // css px per particle
 
-const vertex = /* glsl */ `
+/* ---------- relief ---------- */
+
+const reliefVertex = /* glsl */ `
+  uniform sampler2D uDepth;
+  uniform float uDepthScale;
+  uniform vec2 uTexel;
+  uniform vec2 uSize;
   varying vec2 vUv;
+  varying vec3 vNormal;
   void main() {
     vUv = uv;
-    gl_Position = vec4(position.xy, 0.0, 1.0);
+    float d = texture2D(uDepth, uv).r;
+    float dx = texture2D(uDepth, uv + vec2(uTexel.x, 0.0)).r - texture2D(uDepth, uv - vec2(uTexel.x, 0.0)).r;
+    float dy = texture2D(uDepth, uv + vec2(0.0, uTexel.y)).r - texture2D(uDepth, uv - vec2(0.0, uTexel.y)).r;
+    vec3 n = normalize(vec3(-dx * uDepthScale / (2.0 * uTexel.x * uSize.x), -dy * uDepthScale / (2.0 * uTexel.y * uSize.y), 1.0));
+    vNormal = normalize(mat3(modelMatrix) * n);
+    gl_Position = projectionMatrix * modelViewMatrix * vec4(position + vec3(0.0, 0.0, d * uDepthScale), 1.0);
   }
 `
 
-const fragment = /* glsl */ `
-  uniform sampler2D uSrc;
-  uniform sampler2D uTrail;
-  uniform vec4 uRect;      // source rect on screen, buffer px, origin bottom-left
-  uniform float uCell;
-  uniform float uDpr;
-  uniform float uTime;
-  uniform float uReveal;
-  uniform vec3 uInk;
-  uniform vec3 uAccent;
+const reliefFragment = /* glsl */ `
+  uniform sampler2D uColor;
   varying vec2 vUv;
-
-  float hash(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
-
-  float lumAt(vec2 px) {
-    vec2 uv = (px - uRect.xy) / uRect.zw;
-    if (uv.x < 0.0 || uv.x > 1.0 || uv.y < 0.0 || uv.y > 1.0) return 0.0;
-    vec4 c = texture2D(uSrc, uv);
-    float y = dot(c.rgb, vec3(0.299, 0.587, 0.114)) * c.a;
-    y = smoothstep(0.1, 0.92, y);            // black background drops out
-    y *= clamp((uReveal * 1.3 - (1.0 - uv.y)) / 0.3, 0.0, 1.0);  // prints in from the top
-    return y;
+  varying vec3 vNormal;
+  void main() {
+    vec4 c = texture2D(uColor, vUv);
+    if (c.a < 0.5) discard;
+    float lit = 0.9 + 0.16 * max(dot(normalize(vNormal), normalize(vec3(-0.45, 0.55, 0.75))), 0.0);
+    gl_FragColor = vec4(c.rgb * lit, 1.0);
   }
+`
+
+/* ---------- particles ---------- */
+
+const pointsVertex = /* glsl */ `
+  uniform sampler2D uScene;
+  uniform vec2 uRes;     // canvas size, css px
+  uniform float uCell;   // css px
+  uniform float uDpr;
+  attribute vec2 aHome;   // css px, origin bottom-left
+  attribute vec2 aOffset; // css px
+  varying float vAlpha;
+
+  float bayer2(vec2 a) { a = floor(a); return fract(dot(a, vec2(0.5, a.y * 0.75))); }
+  float bayer4(vec2 a) { return bayer2(0.5 * a) * 0.25 + bayer2(a); }
 
   void main() {
-    vec2 px = gl_FragCoord.xy;
-    float t = smoothstep(0.1, 0.6, texture2D(uTrail, vUv).r);
-    float slow = floor(uTime * 5.0);   // grain changes slowly, like hanging dust
-
-    // pixels inside the trail switch to grain, with a dithered edge
-    bool grain = hash(floor(px / 2.0) + 3.1) < t;
-
-    if (grain) {
-      vec2 g = floor(px / 2.0);
-      vec2 j = vec2(hash(g + slow * 0.13), hash(g.yx - slow * 0.29)) - 0.5;
-      vec2 spx = px + j * vec2(90.0, 26.0) * uDpr * t;
-      float y = lumAt(spx) * (1.0 - 0.35 * t);
-      if (y <= hash(floor(px / max(1.0, uDpr)) + slow * 0.07)) discard;
-      gl_FragColor = vec4(mix(uInk, uAccent, 0.4 * hash(px * 0.73)), 1.0);
+    vec4 s = texture2D(uScene, aHome / uRes);
+    float lum = dot(s.rgb, vec3(0.299, 0.587, 0.114));
+    lum = clamp((lum - 0.16) / 0.74, 0.0, 1.0);
+    float threshold = bayer4(floor(aHome / uCell)) * 0.92 + 0.04;
+    if (s.a < 0.5 || lum <= threshold) {
+      gl_Position = vec4(2.0, 2.0, 0.0, 1.0); // hidden
+      gl_PointSize = 0.0;
       return;
     }
+    vec2 p = aHome + aOffset;
+    gl_Position = vec4(p / uRes * 2.0 - 1.0, 0.0, 1.0);
+    float moved = length(aOffset);
+    // scattered particles turn into finer, fainter dust
+    gl_PointSize = uCell * uDpr * mix(1.0, 0.55, smoothstep(1.5, 24.0, moved));
+    vAlpha = 1.0 - 0.3 * smoothstep(10.0, 120.0, moved);
+  }
+`
 
-    // halftone: one round dot per cell, its area follows brightness
-    vec2 cellId = floor(px / uCell);
-    vec2 centre = (cellId + 0.5) * uCell;
-    float y = lumAt(centre);
-    if (y < 0.03) discard;  // empty cells draw nothing, not a faint dot
-    float r = sqrt(y) * uCell * 0.74;
-    float d = length(px - centre);
-    float aa = 0.75 * uDpr;
-    float on = 1.0 - smoothstep(r - aa, r + aa, d);
-    if (on < 0.02) discard;
-    gl_FragColor = vec4(uInk, on);
+const pointsFragment = /* glsl */ `
+  uniform vec3 uInk;
+  varying float vAlpha;
+  void main() {
+    gl_FragColor = vec4(uInk, vAlpha);
   }
 `
 
@@ -84,143 +96,232 @@ function hexToVec3(hex: string) {
   return new THREE.Vector3(((n >> 16) & 255) / 255, ((n >> 8) & 255) / 255, (n & 255) / 255)
 }
 
+interface Field {
+  count: number
+  home: Float32Array
+  off: Float32Array
+  vel: Float32Array
+  str: Float32Array
+  cos: Float32Array
+  sin: Float32Array
+  geo: THREE.BufferGeometry
+  offAttr: THREE.BufferAttribute
+}
+
+function buildField(x0: number, x1: number, y0: number, y1: number): Field {
+  const cols = Math.ceil((x1 - x0) / CELL)
+  const rows = Math.ceil((y1 - y0) / CELL)
+  const count = cols * rows
+  const home = new Float32Array(count * 2)
+  const str = new Float32Array(count)
+  const cos = new Float32Array(count)
+  const sin = new Float32Array(count)
+  // snap to the global grid so the dither pattern stays fixed on screen
+  const gx0 = Math.floor(x0 / CELL) * CELL
+  const gy0 = Math.floor(y0 / CELL) * CELL
+  let i = 0
+  for (let r = 0; r < rows; r++) {
+    for (let c = 0; c < cols; c++) {
+      home[i * 2] = gx0 + c * CELL + CELL / 2
+      home[i * 2 + 1] = gy0 + r * CELL + CELL / 2
+      str[i] = 0.25 + Math.random() * 1.5
+      const a = (Math.random() - 0.5) * 1.4 // up to ±40° off the straight push
+      cos[i] = Math.cos(a)
+      sin[i] = Math.sin(a)
+      i++
+    }
+  }
+  const off = new Float32Array(count * 2)
+  const geo = new THREE.BufferGeometry()
+  geo.setAttribute('aHome', new THREE.BufferAttribute(home, 2))
+  const offAttr = new THREE.BufferAttribute(off, 2)
+  offAttr.setUsage(THREE.DynamicDrawUsage)
+  geo.setAttribute('aOffset', offAttr)
+  geo.setAttribute('position', new THREE.BufferAttribute(new Float32Array(count * 3), 3))
+  geo.boundingSphere = new THREE.Sphere(new THREE.Vector3(), 1e9)
+  return { count, home, off, vel: new Float32Array(count * 2), str, cos, sin, geo, offAttr }
+}
+
 function Bust({ reduced }: { reduced: boolean }) {
-  const { gl, size } = useThree()
-  const pointer = useRef({ x: -1, y: -1, px: -1, py: -1 })
-  const srcAspect = useRef(720 / 900)
-  const videoReady = useRef(false)
-  const start = useRef<number | null>(null)
+  const [color, depth] = useTexture(['/bust.webp', '/bust-depth.jpg'])
+  const { gl, size, viewport, camera, scene } = useThree()
+  const mesh = useRef<THREE.Mesh>(null!)
+  const pointer = useRef({ x: 0, y: 0, lx: 0, ly: 0, inside: false, at: -1e9 })
+  const lean = useRef({ x: 0, y: 0 })
+  const field = useRef<Field | null>(null)
+  const fieldKey = useRef('')
 
-  /* the still image shows first; the video takes over once it can play */
-  const still = useMemo(
-    () =>
-      new THREE.TextureLoader().load(STILL_SRC, (t) => {
-        const img = t.image as HTMLImageElement
-        if (!videoReady.current) srcAspect.current = img.width / img.height
-      }),
-    [],
-  )
-  const video = useMemo(() => {
-    const v = document.createElement('video')
-    v.src = VIDEO_SRC
-    v.muted = true
-    v.loop = true
-    v.playsInline = true
-    v.preload = 'auto'
-    return v
-  }, [])
-  const videoTex = useMemo(() => {
-    const t = new THREE.VideoTexture(video)
-    t.minFilter = THREE.LinearFilter
-    t.magFilter = THREE.LinearFilter
-    return t
-  }, [video])
+  const rt = useMemo(() => new THREE.WebGLRenderTarget(4, 4), [])
+  useEffect(() => () => rt.dispose(), [rt])
 
-  const trail = useMemo(() => {
-    const c = document.createElement('canvas')
-    c.width = 256
-    c.height = 256
-    const tex = new THREE.CanvasTexture(c)
-    tex.minFilter = THREE.LinearFilter
-    return { ctx: c.getContext('2d')!, tex }
-  }, [])
-
-  const uniforms = useMemo(
+  const reliefUniforms = useMemo(
     () => ({
-      uSrc: { value: still as THREE.Texture },
-      uTrail: { value: trail.tex },
-      uRect: { value: new THREE.Vector4() },
-      uCell: { value: 7 },
-      uDpr: { value: 1 },
-      uTime: { value: 0 },
-      uReveal: { value: reduced ? 1 : 0 },
-      uInk: { value: hexToVec3('#E6DFC8') },
-      uAccent: { value: hexToVec3('#E2725B') },
+      uColor: { value: color },
+      uDepth: { value: depth },
+      uDepthScale: { value: 0.2 },
+      uTexel: { value: new THREE.Vector2(1 / 560, 1 / 700) },
+      uSize: { value: new THREE.Vector2(IMG_ASPECT, 1) },
     }),
-    [still, trail, reduced],
+    [color, depth],
   )
 
-  useEffect(() => {
-    const onReady = () => {
-      videoReady.current = true
-      srcAspect.current = video.videoWidth / video.videoHeight
-      uniforms.uSrc.value = videoTex
-    }
-    video.addEventListener('canplay', onReady, { once: true })
-    if (!reduced) video.play().catch(() => null)
-    return () => {
-      video.removeEventListener('canplay', onReady)
-      video.pause()
-    }
-  }, [video, videoTex, uniforms, reduced])
+  const pts = useMemo(() => {
+    const material = new THREE.ShaderMaterial({
+      vertexShader: pointsVertex,
+      fragmentShader: pointsFragment,
+      transparent: true,
+      depthTest: false,
+      depthWrite: false,
+      uniforms: {
+        uScene: { value: rt.texture },
+        uRes: { value: new THREE.Vector2(1, 1) },
+        uCell: { value: CELL },
+        uDpr: { value: 1 },
+        uInk: { value: hexToVec3('#E6DFC8') },
+      },
+    })
+    const points = new THREE.Points(new THREE.BufferGeometry(), material)
+    points.frustumCulled = false
+    const s = new THREE.Scene()
+    s.add(points)
+    return { scene: s, points, material, cam: new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1) }
+  }, [rt])
 
   useEffect(() => {
     const onMove = (e: PointerEvent) => {
       const r = gl.domElement.getBoundingClientRect()
-      pointer.current.x = (e.clientX - r.left) / r.width
-      pointer.current.y = (e.clientY - r.top) / r.height
+      const p = pointer.current
+      p.x = e.clientX - r.left
+      p.y = r.bottom - e.clientY
+      p.inside = p.x >= 0 && p.x <= r.width && p.y >= 0 && p.y <= r.height
+      p.at = performance.now()
+    }
+    const onLeave = (e: PointerEvent) => {
+      if (!e.relatedTarget) pointer.current.inside = false
     }
     window.addEventListener('pointermove', onMove, { passive: true })
-    return () => window.removeEventListener('pointermove', onMove)
+    document.addEventListener('pointerout', onLeave)
+    return () => {
+      window.removeEventListener('pointermove', onMove)
+      document.removeEventListener('pointerout', onLeave)
+    }
   }, [gl])
 
-  useFrame((state, dt) => {
+  useFrame((state, rawDt) => {
+    const dt = Math.min(rawDt, 1 / 30) // keep the physics stable after a hiccup
     const dpr = gl.getPixelRatio()
     const W = size.width
     const H = size.height
-    if (start.current === null) start.current = state.clock.elapsedTime
-    const t = state.clock.elapsedTime - start.current
+    const bw = Math.floor(W * dpr)
+    const bh = Math.floor(H * dpr)
+    if (rt.width !== bw || rt.height !== bh) rt.setSize(bw, bh)
+    const t = state.clock.elapsedTime
 
-    /* big, centred, standing on the bottom edge */
-    const h = H * 0.97
-    const w = h * srcAspect.current
-    uniforms.uRect.value.set((W / 2 - w / 2) * dpr, 0, w * dpr, h * dpr)
-    uniforms.uDpr.value = dpr
-    uniforms.uCell.value = Math.round(3.4 * dpr) // about 3.4 css px per dot
-    uniforms.uTime.value = t
-    uniforms.uReveal.value = reduced ? 1 : Math.min(1, t / 1.6)
+    /* bust placement: big, centred, standing on the bottom edge */
+    const h = viewport.height * 0.94
+    const w = h * IMG_ASPECT
+    mesh.current.scale.set(h, h, 1)
+    mesh.current.position.set(0, -viewport.height / 2 + h / 2, 0)
+    reliefUniforms.uDepthScale.value = h * 0.2
+    reliefUniforms.uSize.value.set(w, h)
 
-    /* trail: fade, then draw along the path the cursor moved */
-    const { ctx, tex } = trail
-    ctx.fillStyle = `rgba(0,0,0,${Math.min(1, Math.max(0.04, dt * 3))})`
-    ctx.fillRect(0, 0, 256, 256)
+    /* calm turn, plus a small lean toward the cursor */
     const p = pointer.current
-    if (!reduced && p.px >= 0 && (p.x !== p.px || p.y !== p.py)) {
-      const aspect = W / H
-      const steps = Math.ceil((Math.hypot((p.x - p.px) * aspect, p.y - p.py) * 256) / 3) + 1
-      const r = 26
-      for (let i = 0; i <= steps; i++) {
-        const k = i / steps
-        const x = (p.px + (p.x - p.px) * k) * 256
-        const y = (p.py + (p.y - p.py) * k) * 256
-        const g = ctx.createRadialGradient(0, 0, 0, 0, 0, r)
-        g.addColorStop(0, 'rgba(255,255,255,0.5)')
-        g.addColorStop(1, 'rgba(255,255,255,0)')
-        ctx.save()
-        ctx.translate(x, y)
-        ctx.scale(1 / aspect, 1) // round on screen
-        ctx.fillStyle = g
-        ctx.beginPath()
-        ctx.arc(0, 0, r, 0, Math.PI * 2)
-        ctx.fill()
-        ctx.restore()
-      }
+    const near = p.inside && performance.now() - p.at < 3000
+    lean.current.x += ((near ? (p.x / W - 0.5) * 0.16 : 0) - lean.current.x) * Math.min(1, dt * 2.5)
+    lean.current.y += ((near ? (0.5 - p.y / H) * -0.07 : 0) - lean.current.y) * Math.min(1, dt * 2.5)
+    const sway = reduced ? 0 : Math.sin((t / 9) * Math.PI * 2) * 0.12
+    mesh.current.rotation.set(lean.current.y, sway + lean.current.x, 0)
+
+    /* particle grid over the bust area (rebuilt on resize) */
+    const pxPerUnit = H / viewport.height
+    const hPx = h * pxPerUnit
+    const wPx = w * pxPerUnit
+    const key = `${W}x${H}`
+    if (fieldKey.current !== key) {
+      field.current?.geo.dispose()
+      field.current = buildField(W / 2 - wPx * 0.62, W / 2 + wPx * 0.62, 0, Math.min(H, hPx * 1.04))
+      pts.points.geometry = field.current.geo
+      fieldKey.current = key
     }
-    p.px = p.x
-    p.py = p.y
-    tex.needsUpdate = true
-  })
+
+    /* magnet physics */
+    const f = field.current!
+    if (!reduced) {
+      const R = 105
+      const R2 = R * R
+      const pvx = (p.x - p.lx) / Math.max(dt, 1e-3)
+      const pvy = (p.y - p.ly) / Math.max(dt, 1e-3)
+      const speed = Math.min(2500, Math.hypot(pvx, pvy))
+      p.lx = p.x
+      p.ly = p.y
+      const K = 16 // spring home
+      const damp = Math.exp(-5.5 * dt)
+      const { home, off, vel, str, cos, sin } = f
+      const active = p.inside
+      let moving = false
+      for (let i = 0; i < f.count; i++) {
+        const j = i * 2
+        let ox = off[j]
+        let oy = off[j + 1]
+        let vx = vel[j]
+        let vy = vel[j + 1]
+        let pushed = false
+        if (active) {
+          const dx = home[j] + ox - p.x
+          const dy = home[j + 1] + oy - p.y
+          if (dx > -R && dx < R && dy > -R && dy < R) {
+            const d2 = dx * dx + dy * dy
+            if (d2 < R2) {
+              const d = Math.sqrt(d2) + 0.01
+              const fall = 1 - d / R
+              const push = fall * fall * str[i] * (1100 + speed * 0.7) * dt
+              const ux = dx / d
+              const uy = dy / d
+              vx += (ux * cos[i] - uy * sin[i]) * push
+              vy += (ux * sin[i] + uy * cos[i]) * push
+              // a little drag along the cursor's path makes a trail
+              vx += pvx * fall * str[i] * 0.5 * dt
+              vy += pvy * fall * str[i] * 0.5 * dt
+              pushed = true
+            }
+          }
+        }
+        if (!pushed && ox === 0 && oy === 0 && vx === 0 && vy === 0) continue
+        vx = (vx - ox * K * dt) * damp
+        vy = (vy - oy * K * dt) * damp
+        ox += vx * dt
+        oy += vy * dt
+        if (!pushed && Math.abs(ox) < 0.05 && Math.abs(oy) < 0.05 && Math.abs(vx) < 0.5 && Math.abs(vy) < 0.5) {
+          ox = oy = vx = vy = 0
+        }
+        off[j] = ox
+        off[j + 1] = oy
+        vel[j] = vx
+        vel[j + 1] = vy
+        moving = true
+      }
+      if (moving) f.offAttr.needsUpdate = true
+    }
+
+    /* draw: relief → offscreen, particles → screen */
+    const u = pts.material.uniforms
+    u.uRes.value.set(W, H)
+    u.uDpr.value = dpr
+
+    gl.setRenderTarget(rt)
+    gl.setClearColor(0x000000, 0)
+    gl.clear()
+    gl.render(scene, camera)
+    gl.setRenderTarget(null)
+    gl.clear()
+    gl.render(pts.scene, pts.cam)
+  }, 1)
 
   return (
-    <mesh frustumCulled={false}>
-      <planeGeometry args={[2, 2]} />
-      <shaderMaterial
-        vertexShader={vertex}
-        fragmentShader={fragment}
-        uniforms={uniforms}
-        transparent
-        depthTest={false}
-      />
+    <mesh ref={mesh}>
+      <planeGeometry args={[IMG_ASPECT, 1, 180, 225]} />
+      <shaderMaterial vertexShader={reliefVertex} fragmentShader={reliefFragment} uniforms={reliefUniforms} />
     </mesh>
   )
 }
@@ -230,9 +331,10 @@ export default function BustScene({ reduced, active }: { reduced: boolean; activ
     <Canvas
       frameloop={active ? 'always' : 'never'}
       dpr={[1, 2]}
+      camera={{ position: [0, 0, 6], fov: 30 }}
       gl={{ antialias: false, alpha: true }}
       role="img"
-      aria-label="Marble bust of Rezwan Islam Nahid, printed in halftone dots. Move your cursor across it."
+      aria-label="Marble bust of Rezwan Islam Nahid in dither particles. Move your cursor over it to scatter them."
     >
       <Bust reduced={reduced} />
     </Canvas>
