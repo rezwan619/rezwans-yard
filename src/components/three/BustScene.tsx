@@ -2,6 +2,8 @@ import { Canvas, useFrame, useThree } from '@react-three/fiber'
 import { useTexture } from '@react-three/drei'
 import { useEffect, useMemo, useRef } from 'react'
 import * as THREE from 'three'
+import type { MotionValue } from 'framer-motion'
+import { buildFracture } from './fracture'
 
 /*
  * Hero bust: clear marble, with a dither "lens" under the cursor.
@@ -198,7 +200,7 @@ function buildField(x0: number, x1: number, y0: number, y1: number): Field {
   return { count, home, off, vel: new Float32Array(count * 2), str, cos, sin, geo, offAttr }
 }
 
-function Bust({ reduced }: { reduced: boolean }) {
+function Bust({ reduced, progress }: { reduced: boolean; progress?: MotionValue<number> }) {
   const [color, depth] = useTexture(['/bust.webp', '/bust-depth.jpg'])
   const { gl, size, viewport, camera, scene } = useThree()
   const mesh = useRef<THREE.Mesh>(null!)
@@ -277,6 +279,20 @@ function Bust({ reduced }: { reduced: boolean }) {
     s.add(points)
     return { scene: s, points, material, marble, cam: new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1) }
   }, [rt, trail])
+
+  /* scroll fracture: stone pieces, chips and dust */
+  const fracture = useMemo(
+    () => buildFracture(color.image as CanvasImageSource, IMG_ASPECT, rt.texture, hexToVec3('#E6DFC8')),
+    [color, rt],
+  )
+  useEffect(() => {
+    pts.scene.add(fracture.shards, fracture.debris)
+    return () => {
+      pts.scene.remove(fracture.shards, fracture.debris)
+      fracture.dispose()
+    }
+  }, [pts, fracture])
+  const smoothP = useRef(0)
 
   useEffect(() => {
     const onMove = (e: PointerEvent) => {
@@ -446,6 +462,23 @@ function Bust({ reduced }: { reduced: boolean }) {
     trail.tex.needsUpdate = true
     ;(pts.marble.material as THREE.ShaderMaterial).uniforms.uTime.value = t
 
+    /* scroll fracture: ease toward the scroll position so it feels weighty */
+    const target = reduced || !progress ? 0 : progress.get()
+    smoothP.current += (target - smoothP.current) * Math.min(1, dt * 7)
+    if (Math.abs(target - smoothP.current) < 1e-4) smoothP.current = target
+    const fp = smoothP.current
+    const fu = fracture.uniforms
+    fu.uP.value = fp
+    fu.uRect.value.set(W / 2 - wPx / 2, 0, wPx, hPx)
+    fu.uRes.value.set(W, H)
+    fu.uDpr.value = dpr
+    fu.uTime.value = t
+    const broken = fp > 0.003
+    pts.marble.visible = !broken
+    fracture.shards.visible = broken
+    fracture.debris.visible = broken
+    pts.points.visible = fp < 0.02
+
     /* draw: relief → offscreen, then marble + particles → screen */
     const u = pts.material.uniforms
     u.uRes.value.set(W, H)
@@ -468,7 +501,15 @@ function Bust({ reduced }: { reduced: boolean }) {
   )
 }
 
-export default function BustScene({ reduced, active }: { reduced: boolean; active: boolean }) {
+export default function BustScene({
+  reduced,
+  active,
+  progress,
+}: {
+  reduced: boolean
+  active: boolean
+  progress?: MotionValue<number>
+}) {
   return (
     <Canvas
       frameloop={active ? 'always' : 'never'}
@@ -476,9 +517,9 @@ export default function BustScene({ reduced, active }: { reduced: boolean; activ
       camera={{ position: [0, 0, 6], fov: 30 }}
       gl={{ antialias: false, alpha: true }}
       role="img"
-      aria-label="Marble bust of Rezwan Islam Nahid. Move your cursor over it to break it into dither particles."
+      aria-label="Marble bust of Rezwan Islam Nahid. Move your cursor over it to break it into dither particles. Scroll and it cracks and crumbles to dust."
     >
-      <Bust reduced={reduced} />
+      <Bust reduced={reduced} progress={progress} />
     </Canvas>
   )
 }

@@ -1,5 +1,5 @@
 import { lazy, Suspense, useEffect, useRef, useState } from 'react'
-import { motion, useReducedMotion } from 'framer-motion'
+import { motion, useReducedMotion, useScroll } from 'framer-motion'
 import { ArrowDown } from 'lucide-react'
 
 const BustScene = lazy(() => import('./three/BustScene'))
@@ -46,6 +46,9 @@ export default function Hero() {
 
   useEffect(() => setGl(hasWebGL()), [])
 
+  // The hero stays pinned while you scroll through it; that scroll breaks the bust.
+  const { scrollYProgress } = useScroll({ target: sectionRef, offset: ['start start', 'end end'] })
+
   // Stop drawing the 3D scene when it is off screen, to save battery.
   useEffect(() => {
     const el = sectionRef.current
@@ -56,7 +59,8 @@ export default function Hero() {
   }, [])
 
   return (
-    <section ref={sectionRef} className="h-[100svh] min-h-[680px] w-full p-3 md:p-6 bg-black">
+    <section ref={sectionRef} className={`relative w-full bg-black ${reduced ? '' : 'h-[260svh]'}`}>
+      <div className="sticky top-0 h-[100svh] min-h-[680px] w-full p-3 md:p-6">
       <div
         className="relative w-full h-full rounded-2xl md:rounded-[2rem] overflow-hidden"
         style={{ background: 'radial-gradient(90% 80% at 50% 50%, #9C2A17 0%, #8A2212 55%, #721A0D 100%)' }}
@@ -67,7 +71,7 @@ export default function Hero() {
         <div className="absolute inset-0">
           {gl ? (
             <Suspense fallback={null}>
-              <BustScene reduced={reduced} active={active} />
+              <BustScene reduced={reduced} active={active} progress={scrollYProgress} />
             </Suspense>
           ) : (
             <img
@@ -179,6 +183,7 @@ export default function Hero() {
           <span className="font-serif italic tracking-[-0.02em]">designer.</span>
         </motion.p>
 
+      </div>
       </div>
     </section>
   )
