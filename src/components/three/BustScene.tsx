@@ -4,15 +4,14 @@ import { useEffect, useMemo, useRef } from 'react'
 import * as THREE from 'three'
 
 /*
- * Hero bust as dither particles.
+ * Hero bust: clear marble, with a dither "lens" under the cursor.
  * 1. Relief: the bust image pushed out by a depth map, turning calmly, drawn
  *    into an offscreen image every frame.
- * 2. Dither: a fixed screen grid of tiny square particles. Each particle shows
- *    if the bust is bright enough at its home spot (ordered 4x4 Bayer dither),
- *    which gives the fine crosshatch look.
- * 3. Magnet: the cursor pushes nearby particles away, each with its own
- *    strength and angle, so they scatter like dust. A spring pulls every
- *    particle back home when the cursor leaves.
+ * 2. Marble: the relief shown as a soft cream tone on the dark page, with a
+ *    light film grain. This is what visitors see most of the time.
+ * 3. Lens: where the cursor passes, the marble gives way to a grid of tiny
+ *    dither particles (ordered 4x4 Bayer). The cursor pushes them away like a
+ *    magnet; a spring pulls them home and the marble forms again.
  */
 
 const IMG_ASPECT = 1122 / 1402
@@ -54,29 +53,35 @@ const reliefFragment = /* glsl */ `
 
 const pointsVertex = /* glsl */ `
   uniform sampler2D uScene;
+  uniform sampler2D uTrail;
   uniform vec2 uRes;     // canvas size, css px
   uniform float uCell;   // css px
   uniform float uDpr;
   attribute vec2 aHome;   // css px, origin bottom-left
   attribute vec2 aOffset; // css px
   varying float vAlpha;
+  varying float vTint;
 
   float bayer2(vec2 a) { a = floor(a); return fract(dot(a, vec2(0.5, a.y * 0.75))); }
   float bayer4(vec2 a) { return bayer2(0.5 * a) * 0.25 + bayer2(a); }
+  float hash(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
 
   void main() {
+    float moved = length(aOffset);
+    float m = smoothstep(0.08, 0.5, texture2D(uTrail, aHome / uRes).r);
+    bool inLens = m > hash(aHome) * 0.9 + 0.05 || moved > 0.8;
     vec4 s = texture2D(uScene, aHome / uRes);
     float lum = dot(s.rgb, vec3(0.299, 0.587, 0.114));
     lum = clamp((lum - 0.16) / 0.74, 0.0, 1.0);
     float threshold = bayer4(floor(aHome / uCell)) * 0.92 + 0.04;
-    if (s.a < 0.5 || lum <= threshold) {
+    if (!inLens || s.a < 0.5 || lum <= threshold) {
       gl_Position = vec4(2.0, 2.0, 0.0, 1.0); // hidden
       gl_PointSize = 0.0;
       return;
     }
     vec2 p = aHome + aOffset;
     gl_Position = vec4(p / uRes * 2.0 - 1.0, 0.0, 1.0);
-    float moved = length(aOffset);
+    vTint = smoothstep(6.0, 60.0, moved);
     // scattered particles turn into finer, fainter dust
     gl_PointSize = uCell * uDpr * mix(1.0, 0.55, smoothstep(1.5, 24.0, moved));
     vAlpha = 1.0 - 0.3 * smoothstep(10.0, 120.0, moved);
@@ -85,9 +90,41 @@ const pointsVertex = /* glsl */ `
 
 const pointsFragment = /* glsl */ `
   uniform vec3 uInk;
+  uniform vec3 uAccent;
   varying float vAlpha;
+  varying float vTint;
   void main() {
-    gl_FragColor = vec4(uInk, vAlpha);
+    // particles that fly far pick up a hint of terracotta
+    gl_FragColor = vec4(mix(uInk, uAccent, 0.35 * vTint), vAlpha);
+  }
+`
+
+/* ---------- marble ---------- */
+
+const marbleVertex = /* glsl */ `
+  varying vec2 vUv;
+  void main() {
+    vUv = uv;
+    gl_Position = vec4(position.xy, 0.0, 1.0);
+  }
+`
+
+const marbleFragment = /* glsl */ `
+  uniform sampler2D uScene;
+  uniform sampler2D uTrail;
+  uniform vec3 uInk;
+  uniform float uTime;
+  varying vec2 vUv;
+  float hash(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
+  void main() {
+    vec4 s = texture2D(uScene, vUv);
+    if (s.a < 0.01) discard;
+    float lum = dot(s.rgb, vec3(0.299, 0.587, 0.114));
+    lum = clamp((lum - 0.1) / 0.82, 0.0, 1.0);
+    float grain = (hash(floor(gl_FragCoord.xy) + floor(uTime * 12.0)) - 0.5) * 0.09;
+    float m = smoothstep(0.08, 0.5, texture2D(uTrail, vUv).r);
+    float a = s.a * clamp(lum + grain, 0.0, 1.0) * (1.0 - m);
+    gl_FragColor = vec4(uInk, a);
   }
 `
 
@@ -165,6 +202,16 @@ function Bust({ reduced }: { reduced: boolean }) {
     [color, depth],
   )
 
+  /* cursor mask: a small canvas, painted where the cursor goes, fading out */
+  const trail = useMemo(() => {
+    const c = document.createElement('canvas')
+    c.width = 256
+    c.height = 256
+    const tex = new THREE.CanvasTexture(c)
+    tex.minFilter = THREE.LinearFilter
+    return { ctx: c.getContext('2d')!, tex, lx: -1, ly: -1 }
+  }, [])
+
   const pts = useMemo(() => {
     const material = new THREE.ShaderMaterial({
       vertexShader: pointsVertex,
@@ -178,14 +225,36 @@ function Bust({ reduced }: { reduced: boolean }) {
         uCell: { value: CELL },
         uDpr: { value: 1 },
         uInk: { value: hexToVec3('#E6DFC8') },
+        uAccent: { value: hexToVec3('#E2725B') },
+        uTrail: { value: trail.tex },
       },
     })
+    const marble = new THREE.Mesh(
+      new THREE.PlaneGeometry(2, 2),
+      new THREE.ShaderMaterial({
+        vertexShader: marbleVertex,
+        fragmentShader: marbleFragment,
+        transparent: true,
+        depthTest: false,
+        depthWrite: false,
+        uniforms: {
+          uScene: { value: rt.texture },
+          uTrail: { value: trail.tex },
+          uInk: { value: hexToVec3('#E6DFC8') },
+          uTime: { value: 0 },
+        },
+      }),
+    )
+    marble.frustumCulled = false
+    marble.renderOrder = 0
     const points = new THREE.Points(new THREE.BufferGeometry(), material)
     points.frustumCulled = false
+    points.renderOrder = 1
     const s = new THREE.Scene()
+    s.add(marble)
     s.add(points)
-    return { scene: s, points, material, cam: new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1) }
-  }, [rt])
+    return { scene: s, points, material, marble, cam: new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1) }
+  }, [rt, trail])
 
   useEffect(() => {
     const onMove = (e: PointerEvent) => {
@@ -248,7 +317,7 @@ function Bust({ reduced }: { reduced: boolean }) {
     /* magnet physics */
     const f = field.current!
     if (!reduced) {
-      const R = 105
+      const R = 80
       const R2 = R * R
       const pvx = (p.x - p.lx) / Math.max(dt, 1e-3)
       const pvy = (p.y - p.ly) / Math.max(dt, 1e-3)
@@ -304,7 +373,41 @@ function Bust({ reduced }: { reduced: boolean }) {
       if (moving) f.offAttr.needsUpdate = true
     }
 
-    /* draw: relief → offscreen, particles → screen */
+    /* cursor mask: fade, then paint along the path the cursor moved */
+    const { ctx } = trail
+    ctx.fillStyle = `rgba(0,0,0,${Math.min(1, Math.max(0.03, dt * 2))})`
+    ctx.fillRect(0, 0, 256, 256)
+    if (!reduced && p.inside) {
+      const x = (p.x / W) * 256
+      const y = (1 - p.y / H) * 256
+      if (trail.lx >= 0 && (x !== trail.lx || y !== trail.ly)) {
+        const aspect = W / H
+        const steps = Math.ceil(Math.hypot((x - trail.lx) * aspect, y - trail.ly) / 3) + 1
+        const r = (60 / H) * 256 // about 60 css px
+        for (let i = 0; i <= steps; i++) {
+          const k = i / steps
+          const g = ctx.createRadialGradient(0, 0, 0, 0, 0, r)
+          g.addColorStop(0, 'rgba(255,255,255,0.55)')
+          g.addColorStop(1, 'rgba(255,255,255,0)')
+          ctx.save()
+          ctx.translate(trail.lx + (x - trail.lx) * k, trail.ly + (y - trail.ly) * k)
+          ctx.scale(1 / aspect, 1)
+          ctx.fillStyle = g
+          ctx.beginPath()
+          ctx.arc(0, 0, r, 0, Math.PI * 2)
+          ctx.fill()
+          ctx.restore()
+        }
+      }
+      trail.lx = x
+      trail.ly = y
+    } else {
+      trail.lx = -1
+    }
+    trail.tex.needsUpdate = true
+    ;(pts.marble.material as THREE.ShaderMaterial).uniforms.uTime.value = t
+
+    /* draw: relief → offscreen, then marble + particles → screen */
     const u = pts.material.uniforms
     u.uRes.value.set(W, H)
     u.uDpr.value = dpr
@@ -334,7 +437,7 @@ export default function BustScene({ reduced, active }: { reduced: boolean; activ
       camera={{ position: [0, 0, 6], fov: 30 }}
       gl={{ antialias: false, alpha: true }}
       role="img"
-      aria-label="Marble bust of Rezwan Islam Nahid in dither particles. Move your cursor over it to scatter them."
+      aria-label="Marble bust of Rezwan Islam Nahid. Move your cursor over it to break it into dither particles."
     >
       <Bust reduced={reduced} />
     </Canvas>
