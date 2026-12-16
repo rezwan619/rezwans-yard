@@ -184,7 +184,6 @@ function Bust({ reduced }: { reduced: boolean }) {
   const { gl, size, viewport, camera, scene } = useThree()
   const mesh = useRef<THREE.Mesh>(null!)
   const pointer = useRef({ x: 0, y: 0, lx: 0, ly: 0, inside: false, at: -1e9 })
-  const lean = useRef({ x: 0, y: 0 })
   const field = useRef<Field | null>(null)
   const fieldKey = useRef('')
 
@@ -291,16 +290,12 @@ function Bust({ reduced }: { reduced: boolean }) {
     const w = h * IMG_ASPECT
     mesh.current.scale.set(h, h, 1)
     mesh.current.position.set(0, -viewport.height / 2 + h / 2, 0)
-    reliefUniforms.uDepthScale.value = h * 0.2
+    reliefUniforms.uDepthScale.value = 0
     reliefUniforms.uSize.value.set(w, h)
 
-    /* calm turn, plus a small lean toward the cursor */
+    /* the bust stays still and flat: no turn, no lean */
     const p = pointer.current
-    const near = p.inside && performance.now() - p.at < 3000
-    lean.current.x += ((near ? (p.x / W - 0.5) * 0.16 : 0) - lean.current.x) * Math.min(1, dt * 2.5)
-    lean.current.y += ((near ? (0.5 - p.y / H) * -0.07 : 0) - lean.current.y) * Math.min(1, dt * 2.5)
-    const sway = reduced ? 0 : Math.sin((t / 9) * Math.PI * 2) * 0.12
-    mesh.current.rotation.set(lean.current.y, sway + lean.current.x, 0)
+    mesh.current.rotation.set(0, 0, 0)
 
     /* particle grid over the bust area (rebuilt on resize) */
     const pxPerUnit = H / viewport.height
