@@ -26,7 +26,7 @@ const STATS: Stat[] = [
   {
     label: 'Tenure',
     value: '~5',
-    desc: 'Years of performance creative, UX/UI, and conversion-led design.',
+    desc: 'Years designing web and mobile products, end to end.',
   },
 ]
 

@@ -4,6 +4,7 @@ import { ArrowUpRight } from 'lucide-react'
 const YEAR = new Date().getFullYear()
 
 const LINKS = [
+  { label: 'LinkedIn', href: 'https://www.linkedin.com/in/rezwannahid' },
   { label: 'Dribbble', href: 'https://dribbble.com/rezwandesign' },
   { label: 'Email', href: 'mailto:rezwannahid1996@gmail.com' },
   { label: 'WhatsApp', href: 'https://wa.me/8801775201332' },
@@ -11,9 +12,10 @@ const LINKS = [
 
 const NAV = [
   { label: 'Work', href: '#works' },
-  { label: 'About', href: '#about' },
+  { label: 'Case studies', href: '#impact' },
+  { label: 'AI demo', href: '#ai-demo' },
+  { label: 'Design system', href: '#system' },
   { label: 'Process', href: '#process' },
-  { label: 'Toolkit', href: '#toolkit' },
 ]
 
 export default function Footer() {
@@ -37,10 +39,10 @@ export default function Footer() {
                 style={{ color: '#E1E0CC' }}
               >
                 Let's build a{' '}
-                <span className="italic font-serif">site</span> that
+                <span className="italic font-serif">product</span>
                 <br />
-                actually{' '}
-                <span className="italic font-serif">converts.</span>
+                people{' '}
+                <span className="italic font-serif">love.</span>
               </h2>
             </div>
             <div className="col-span-12 md:col-span-5 md:pt-4 flex flex-col gap-4">
@@ -59,9 +61,9 @@ export default function Footer() {
                 </span>
               </a>
               <p className="text-gray-500 text-xs sm:text-sm max-w-sm leading-relaxed">
-                Working with clients across the UAE, UK, US, Australia, and
-                Europe — SaaS, Fintech, E-commerce, Education, Trading, and
-                Hospitality. Replies within one business day.
+                Remote, with daily overlap with US Eastern hours. Worked with teams
+                across the US, UAE, UK, Australia and Europe. Replies within one
+                business day.
               </p>
             </div>
           </motion.div>
@@ -78,9 +80,8 @@ export default function Footer() {
                 </sup>
               </p>
               <p className="text-gray-500 text-xs sm:text-sm mt-3 max-w-sm">
-                The independent studio of Rezwan Islam Nahid — performance
-                creative designer, marketing artist, and AI UGC and video
-                maker.
+                The portfolio of Rezwan Islam Nahid — product designer for
+                AI-native consumer products.
               </p>
             </div>
 
@@ -129,7 +130,7 @@ export default function Footer() {
               © {YEAR} Rezwan Islam Nahid. All rights reserved.
             </p>
             <p className="text-gray-500 text-xs">
-              Designed and coded in Figma + Vite. AI-assisted, hand-finished.
+              Designed in Figma. Built with Claude Code, React and three.js.
             </p>
           </div>
         </div>

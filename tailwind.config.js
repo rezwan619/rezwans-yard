@@ -9,6 +9,9 @@ export default {
       fontFamily: {
         serif: ['"Instrument Serif"', 'serif'],
       },
+      keyframes: {
+        shimmer: { '100%': { transform: 'translateX(100%)' } },
+      },
     },
   },
   plugins: [],

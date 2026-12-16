@@ -3,7 +3,7 @@ import { motion, useScroll, useTransform, MotionValue } from 'framer-motion'
 import WordsPullUpMultiStyle from './WordsPullUpMultiStyle'
 
 const BODY_TEXT =
-  'For nearly five years, I have worked with DTC, SaaS, fintech, and e-commerce brands from the UAE to the US — at ApexCRO, Loudface, and Creative Aliens. I design conversion-led landing pages, AI product visuals, and UGC-style video with Figma, Midjourney, Higgsfield, and CapCut, then refine each idea with A/B tests — including an 8% landing-page conversion lift.'
+  'For nearly five years I have designed consumer web and mobile products for DTC, SaaS, fintech and e-commerce teams from the UAE to the US — at ApexCRO, Loudface and Creative Aliens. I take ideas from a rough prompt to a tested, buildable design: working prototypes with Claude, systems in Figma, and decisions backed by A/B tests — including an 8% conversion lift.'
 
 interface AnimatedLetterProps {
   char: string
@@ -33,7 +33,7 @@ export default function About() {
     <section className="bg-black py-24 md:py-32 px-4 md:px-6">
       <div className="bg-[#101010] rounded-2xl md:rounded-[2rem] max-w-6xl mx-auto px-6 sm:px-10 md:px-16 py-20 md:py-28 text-center">
         <p className="text-primary text-[10px] sm:text-xs uppercase tracking-[0.25em] mb-8 md:mb-12">
-          Performance creative
+          About me
         </p>
 
         <WordsPullUpMultiStyle
@@ -41,11 +41,11 @@ export default function About() {
           segments={[
             { text: 'I am Rezwan Islam Nahid,', className: 'font-normal' },
             {
-              text: 'a performance creative designer.',
+              text: 'a hands-on product designer.',
               className: 'italic font-serif font-normal',
             },
             {
-              text: 'Fluent in conversion-led UX/UI, AI marketing visuals, and UGC-style video — creative built to test and to sell.',
+              text: 'AI-native, mobile-first, and happiest when a prototype is in front of real users the same week.',
               className: 'font-normal',
             },
           ]}

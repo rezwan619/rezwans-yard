@@ -9,47 +9,47 @@ interface ToolGroup {
 
 const GROUPS: ToolGroup[] = [
   {
-    label: 'Video & creative',
+    label: 'Product design',
     tools: [
-      'Higgsfield (AI UGC)',
-      'CapCut',
-      'Photoshop',
-      'Illustrator',
-      'Short-form video',
-      'Static ad visuals',
+      'Figma: auto layout, variants, variables',
+      'Design systems + tokens',
+      'Mobile-first + iOS patterns',
+      'Information architecture',
+      'Interaction design',
+      'Accessibility',
     ],
   },
   {
-    label: 'AI workflow',
+    label: 'AI-native workflow',
     tools: [
+      'Claude + Claude Code',
+      'Figma via MCP',
       'Midjourney',
       'GPT image generation',
       'Figma AI',
-      'Claude',
-      'Creative variations',
-      'Product storytelling',
+      'AI UX: waits, variations, recovery',
     ],
   },
   {
-    label: 'Design & build',
+    label: 'Prototype & build',
     tools: [
-      'Figma',
-      'Design systems',
-      'Responsive web / mobile UX',
+      'React + HTML/CSS prototypes',
+      'three.js / WebGL',
+      'Framer Motion',
       'Shopify',
       'Webflow',
       'WordPress',
     ],
   },
   {
-    label: 'CRO & measurement',
+    label: 'Research & CRO',
     tools: [
       'A/B testing',
-      'Landing-page CVR',
-      'Headline / CTA testing',
-      'Offer positioning',
-      'Mobile funnels',
-      'CTR · ROAS · CPI',
+      'Funnel + checkout analysis',
+      'Session recordings',
+      'Heuristic reviews',
+      'Offer + CTA testing',
+      'Usability feedback',
     ],
   },
 ]
@@ -104,8 +104,8 @@ export default function Toolkit() {
             ]}
           />
           <p className="text-gray-500 text-xs sm:text-sm md:text-base mt-4 max-w-md">
-            What's open on the second monitor every day — AI video, marketing
-            visuals, design, and the tests that prove them.
+            What is open every day — from the first prompt to the A/B test that
+            proves it worked.
           </p>
         </div>
 

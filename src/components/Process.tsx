@@ -11,23 +11,28 @@ interface Step {
 const STEPS: Step[] = [
   {
     num: '01',
-    title: 'Discover',
-    desc: 'Brief teardown, competitor scan, and heuristic review of the existing site. Where conversion leaks, where the brand under-delivers.',
+    title: 'Frame',
+    desc: 'Brief, funnel data and session recordings go into one shared Claude project, so anyone on the team can pick up the context — including the AI.',
   },
   {
     num: '02',
-    title: 'Design',
-    desc: 'Moodboards, sitemap, then high-fidelity Figma — built on auto-layout components and variables so the system scales with the brand.',
+    title: 'Explore',
+    desc: 'Several directions in hours, not days: Claude for flows and screens, Midjourney and GPT image for visual exploration. Rough work shared early.',
   },
   {
     num: '03',
-    title: 'Iterate',
-    desc: 'A/B-tested heroes, sharper CTAs, friction removed from the funnel. Decisions backed by user-behaviour analysis, not opinion.',
+    title: 'Prototype',
+    desc: 'A working, clickable prototype built with Claude in React or HTML — real flows, real wait states — in front of users the same week.',
   },
   {
     num: '04',
-    title: 'Ship',
-    desc: 'Pixel and content QA against the Webflow or WordPress build. Most projects live inside a one-month window from kickoff to launch.',
+    title: 'Systemise',
+    desc: 'The winning direction goes into Figma: auto layout, variants and variables, with token names Claude can read, so the next AI screen is on-system.',
+  },
+  {
+    num: '05',
+    title: 'Ship & measure',
+    desc: 'Handoff specs engineers build from without a meeting, then A/B tests and funnel data decide what to improve next.',
   },
 ]
 
@@ -85,8 +90,8 @@ export default function Process() {
             ]}
           />
           <p className="text-gray-500 text-xs sm:text-sm md:text-base mt-4 max-w-md">
-            Four phases. One designer accountable end-to-end. No surprises at
-            handoff.
+            Five phases, AI in every one — not bolted on at the end. One
+            designer accountable from prompt to production.
           </p>
         </div>
 
