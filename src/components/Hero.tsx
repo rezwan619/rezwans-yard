@@ -2,7 +2,7 @@ import { lazy, Suspense, useEffect, useRef, useState } from 'react'
 import { motion, useReducedMotion } from 'framer-motion'
 import { ArrowDown, ArrowRight } from 'lucide-react'
 
-const CardScene = lazy(() => import('./three/CardScene'))
+const PortraitScene = lazy(() => import('./three/PortraitScene'))
 
 export const NAV_ITEMS = [
   { label: 'Work', href: '#works' },
@@ -21,21 +21,14 @@ function hasWebGL() {
   }
 }
 
-/* Shown while the 3D scene loads, and on devices without WebGL. */
-function StaticCard() {
+/* Shown on devices without WebGL. */
+function StaticPortrait() {
   return (
-    <div className="absolute inset-0 flex items-center justify-center">
-      <div
-        className="w-[42%] max-w-[240px] aspect-[5/7] rounded-md shadow-2xl rotate-[-6deg] flex flex-col justify-end p-5"
-        style={{ background: '#ECE6D2', color: '#1c1a15' }}
-      >
-        <p className="font-serif italic text-4xl leading-[0.9]">
-          Rezwan's
-          <br />
-          yard*
-        </p>
-      </div>
-    </div>
+    <img
+      src="/portrait.webp"
+      alt="Portrait of Rezwan Islam Nahid"
+      className="absolute left-1/2 -translate-x-1/2 top-[4%] h-[46%] lg:left-auto lg:translate-x-0 lg:right-[3%] lg:top-auto lg:bottom-0 lg:h-[97%] w-auto opacity-80 mix-blend-screen grayscale"
+    />
   )
 }
 
@@ -89,19 +82,19 @@ export default function Hero() {
           </ul>
         </nav>
 
-        {/* 3D card: top half on phones, right half on desktop */}
-        <div className="absolute inset-x-0 top-10 h-[52%] lg:top-0 lg:h-full lg:left-[47%]">
+        {/* Dot-print portrait: fills the hero, sits top on phones and right on desktop */}
+        <div className="absolute inset-0">
           {gl ? (
-            <Suspense fallback={<StaticCard />}>
-              <CardScene reduced={reduced} active={active} />
+            <Suspense fallback={null}>
+              <PortraitScene reduced={reduced} active={active} />
             </Suspense>
           ) : (
-            <StaticCard />
+            <StaticPortrait />
           )}
-          <p className="hidden lg:block absolute bottom-10 left-1/2 -translate-x-1/2 text-[11px] uppercase tracking-[0.25em] text-[#E1E0CC]/40 pointer-events-none">
-            Click the card · move your mouse
-          </p>
         </div>
+        <p className="hidden lg:block absolute top-8 right-10 text-[11px] uppercase tracking-[0.25em] text-[#E1E0CC]/40 pointer-events-none">
+          Move your cursor over me
+        </p>
 
         <div className="absolute bottom-0 left-0 right-0 lg:right-auto lg:w-[52%] px-6 sm:px-10 md:px-14 pb-8 md:pb-14 pointer-events-none">
           <motion.p
