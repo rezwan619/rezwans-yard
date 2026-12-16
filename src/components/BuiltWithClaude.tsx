@@ -8,9 +8,9 @@ import WordsPullUpMultiStyle from './WordsPullUpMultiStyle'
  * "Differently" is a DRAFT for Rezwan to rewrite in his own words.
  */
 const CHAT: { who: 'me' | 'claude'; text: string }[] = [
-  { who: 'me', text: 'I need your help with my portfolio website — like a real professional.' },
+  { who: 'me', text: 'I need your help with my portfolio website, like a real professional.' },
   { who: 'claude', text: 'Reviewed the live site on desktop and phone. 5 problems. The worst: on phones, every project card is an empty grey box.' },
-  { who: 'me', text: 'Align it to this UX/UI design lead role. Most elements should be interactive — three.js, WebGL, whatever it takes.' },
+  { who: 'me', text: 'Align it to this UX/UI design lead role. Most elements should be interactive: three.js, WebGL, whatever it takes.' },
   { who: 'claude', text: 'Mapped each must-have in the job post to the site. Proposed 6 interactive parts, each proving one skill. About 20 hours.' },
   { who: 'me', text: "Let's do it." },
   { who: 'claude', text: 'Built the dot-print marble bust, the AI flow, the token playground and the case studies. Cut 31 MB of PDFs to 1.7 MB of images. Tested on desktop and phone.' },
@@ -71,7 +71,7 @@ export default function BuiltWithClaude() {
             ]}
           />
           <p className="text-gray-400 text-sm md:text-base mt-5 max-w-xl">
-            I rebuilt this portfolio with Claude Code — from audit to working 3D
+            I rebuilt this portfolio with Claude Code, from audit to working 3D
             code. Here is the real conversation, and who did what.
           </p>
         </div>
@@ -79,7 +79,7 @@ export default function BuiltWithClaude() {
         <div className="grid lg:grid-cols-12 gap-8 lg:gap-14">
           <div ref={ref} className="lg:col-span-6 rounded-2xl bg-[#0d0d0d] border border-white/10 p-4 sm:p-6 min-h-[560px] flex flex-col">
             <div className="flex items-center justify-between pb-4 border-b border-white/10 mb-4">
-              <p className="text-sm text-primary">claude — rezwans-yard</p>
+              <p className="text-sm text-primary">claude · rezwans-yard</p>
               <button onClick={() => setRun((r) => r + 1)} className="text-xs text-gray-500 hover:text-primary inline-flex items-center gap-1.5">
                 <RotateCcw className="w-3.5 h-3.5" /> Replay
               </button>
@@ -127,7 +127,7 @@ export default function BuiltWithClaude() {
                 <ul className="space-y-2">
                   {col.items.map((it) => (
                     <li key={it} className="text-gray-400 text-sm flex gap-2">
-                      <span className="text-primary/50">—</span>
+                      <span className="text-primary/50">·</span>
                       {it}
                     </li>
                   ))}

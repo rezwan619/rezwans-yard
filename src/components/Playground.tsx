@@ -52,7 +52,7 @@ export default function Playground() {
           />
           <p className="text-gray-400 text-sm md:text-base mt-5 max-w-xl">
             I name tokens so people and AI tools read them the same way. Change one
-            and the whole screen updates — that is how AI-made screens stay on-system.
+            and the whole screen updates. That is how AI-made screens stay on-system.
           </p>
         </div>
 
@@ -113,7 +113,7 @@ export default function Playground() {
             </div>
 
             <div className="rounded-xl bg-[#0d0d0d] border border-white/10 p-4 font-mono text-[12px] leading-6 overflow-x-auto">
-              <p className="text-gray-600">{'// tokens.json — read by Figma and by Claude'}</p>
+              <p className="text-gray-600">{'// tokens.json: read by Figma and by Claude'}</p>
               {tokens.map(([k, v]) => (
                 <p key={k}>
                   <span className="text-[#8FA98A]">{k}</span>
@@ -126,7 +126,7 @@ export default function Playground() {
             </div>
           </div>
 
-          {/* phone preview — iOS patterns: large title, list rows, tab bar */}
+          {/* phone preview: iOS patterns: large title, list rows, tab bar */}
           <div className="lg:col-span-7 flex justify-center order-1 lg:order-2">
             <motion.div
               layout

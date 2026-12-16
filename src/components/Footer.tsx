@@ -80,7 +80,7 @@ export default function Footer() {
                 </sup>
               </p>
               <p className="text-gray-500 text-xs sm:text-sm mt-3 max-w-sm">
-                The portfolio of Rezwan Islam Nahid — product designer for
+                The portfolio of Rezwan Islam Nahid, product designer for
                 AI-native consumer products.
               </p>
             </div>

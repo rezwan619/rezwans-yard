@@ -53,7 +53,7 @@ function ProjectCard({ project, index, onOpen }: { project: Project; index: numb
         <div className={`relative overflow-hidden bg-[#1a1a1a] ${index === 0 ? 'aspect-[16/9]' : 'aspect-[4/3]'}`}>
           <img
             src={project.cover}
-            alt={`${project.title} — homepage design`}
+            alt={`${project.title}: homepage design`}
             loading="lazy"
             className="absolute inset-0 w-full h-full object-cover object-top transition-transform duration-700 group-hover:scale-[1.04]"
           />
@@ -146,7 +146,7 @@ function PageViewer({ project }: { project: Project }) {
           onTouchStart={stop}
           className="flex-1 overflow-y-auto overscroll-contain [scrollbar-width:thin]"
         >
-          <img src={project.full} alt={`${project.title} — full page design`} className="w-full block" onLoad={sync} />
+          <img src={project.full} alt={`${project.title}: full page design`} className="w-full block" onLoad={sync} />
         </div>
       </div>
       <div
@@ -232,7 +232,7 @@ function ProjectModal({ project, onClose }: { project: Project | null; onClose: 
               <ul className="space-y-2">
                 {project.designed.map((d) => (
                   <li key={d} className="text-gray-300 text-sm flex gap-2">
-                    <span className="text-primary/60">—</span>
+                    <span className="text-primary/60">·</span>
                     {d}
                   </li>
                 ))}

@@ -12,7 +12,7 @@ const STEPS: Step[] = [
   {
     num: '01',
     title: 'Frame',
-    desc: 'Brief, funnel data and session recordings go into one shared Claude project, so anyone on the team can pick up the context — including the AI.',
+    desc: 'Brief, funnel data and session recordings go into one shared Claude project, so anyone on the team can pick up the context, including the AI.',
   },
   {
     num: '02',
@@ -22,7 +22,7 @@ const STEPS: Step[] = [
   {
     num: '03',
     title: 'Prototype',
-    desc: 'A working, clickable prototype built with Claude in React or HTML — real flows, real wait states — in front of users the same week.',
+    desc: 'A working, clickable prototype built with Claude in React or HTML (real flows, real wait states) in front of users the same week.',
   },
   {
     num: '04',
@@ -90,7 +90,7 @@ export default function Process() {
             ]}
           />
           <p className="text-gray-500 text-xs sm:text-sm md:text-base mt-4 max-w-md">
-            Five phases, AI in every one — not bolted on at the end. One
+            Five phases, AI in every one, not bolted on at the end. One
             designer accountable from prompt to production.
           </p>
         </div>

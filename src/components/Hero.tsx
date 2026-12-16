@@ -12,10 +12,19 @@ export const NAV_ITEMS = [
   { label: 'Contact', href: '#contact' },
 ]
 
-const STATS = [
-  { value: '+8%', label: 'Conversion lift', pos: 'right-[6%] top-[24%]' },
-  { value: '~40%', label: 'Faster production', pos: 'right-[9%] top-[50%]' },
-  { value: '~5 yrs', label: 'Shipping products', pos: 'left-[12%] top-[60%]' },
+const STATS: { value: string; label: string; pos: string; href?: string }[] = [
+  { value: '+8%', label: 'Conversion lift', pos: 'right-[7%] top-[24%]' },
+  { value: '~40%', label: 'Faster production', pos: 'right-[9%] top-[52%]' },
+  { value: '~5 yrs', label: 'Shipping products', pos: 'left-[10%] top-[63%]' },
+  { value: 'AI-native', label: 'Workflow', pos: 'left-[5%] top-[42%]' },
+  { value: 'Mobile-first', label: 'Approach', pos: 'right-[20%] top-[38%]' },
+  { value: 'Design systems', label: 'Craft', pos: 'left-[21%] top-[51%]' },
+  {
+    value: 'rezwannahid1996@gmail.com',
+    label: 'Email me',
+    pos: 'right-[5%] top-[11%]',
+    href: 'mailto:rezwannahid1996@gmail.com',
+  },
 ]
 
 function hasWebGL() {
@@ -103,38 +112,47 @@ export default function Hero() {
         </motion.p>
 
         {/* floating stats, like small print notes */}
-        {STATS.map((s, i) => (
-          <motion.div
-            key={s.label}
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 1 }}
-            transition={{ duration: 0.8, delay: 0.9 + i * 0.15 }}
-            className={`hidden lg:flex absolute ${s.pos} gap-2.5 pointer-events-none`}
-          >
-            <span className="w-2.5 h-2.5 mt-[3px] bg-[#F2A93B]" />
-            <span className="leading-tight">
-              <span className="block text-[#E1E0CC] text-sm font-bold">{s.value}</span>
-              <span className="block text-[#E1E0CC]/70 text-[10px] uppercase tracking-[0.18em]">{s.label}</span>
-            </span>
-          </motion.div>
-        ))}
+        {STATS.map((s, i) => {
+          const inner = (
+            <>
+              <span className="w-2.5 h-2.5 mt-[3px] bg-[#F2A93B]" />
+              <span className="leading-tight">
+                <span className="block text-[#E1E0CC] text-sm font-bold">{s.value}</span>
+                <span className="block text-[#E1E0CC]/70 text-[10px] uppercase tracking-[0.18em]">{s.label}</span>
+              </span>
+            </>
+          )
+          return (
+            <motion.div
+              key={s.label}
+              initial={{ opacity: 0 }}
+              animate={{ opacity: 1 }}
+              transition={{ duration: 0.8, delay: 0.9 + i * 0.12 }}
+              className={`hidden lg:block absolute ${s.pos} z-10 ${s.href ? '' : 'pointer-events-none'}`}
+            >
+              {s.href ? (
+                <a href={s.href} className="flex gap-2.5 hover:opacity-80 transition-opacity">
+                  {inner}
+                </a>
+              ) : (
+                <div className="flex gap-2.5">{inner}</div>
+              )}
+            </motion.div>
+          )
+        })}
 
         {/* bottom-left: pitch + actions */}
         <motion.div
           initial={{ y: 16, opacity: 0 }}
           animate={{ y: 0, opacity: 1 }}
           transition={{ duration: 0.8, delay: 0.6, ease }}
-          className="absolute left-5 sm:left-10 md:left-14 bottom-6 md:bottom-12 max-w-[22rem] md:max-w-md"
+          className="absolute left-5 sm:left-10 md:left-14 bottom-6 md:bottom-12 max-w-[20rem] md:max-w-xs"
         >
-          <p className="flex flex-wrap items-center gap-x-2.5 gap-y-1 text-[#E1E0CC]/85 text-[13px] md:text-sm">
-            {['AI-native', 'Mobile-first', 'Design systems'].map((w, i) => (
-              <span key={w} className="inline-flex items-center gap-2.5">
-                {i > 0 && <span aria-hidden className="w-1 h-1 bg-[#F2A93B]" />}
-                {w}
-              </span>
-            ))}
+          <p className="text-[#E1E0CC]/80 text-[13px] md:text-sm leading-relaxed">
+            AI-native product designer. Mobile-first UX, working prototypes built
+            with Claude, and design systems in Figma, tested with real numbers.
           </p>
-          <div className="mt-5 flex flex-wrap items-center gap-x-5 gap-y-3">
+          <div className="mt-5">
             <a
               href="/Rezwan_Islam_Nahid_CV.pdf"
               download
@@ -144,12 +162,6 @@ export default function Hero() {
               <span className="bg-black rounded-full w-8 h-8 flex items-center justify-center group-hover:scale-110 transition-transform">
                 <ArrowDown className="w-4 h-4 text-[#E1E0CC]" />
               </span>
-            </a>
-            <a
-              href="mailto:rezwannahid1996@gmail.com"
-              className="text-[#E1E0CC]/85 hover:text-[#E1E0CC] text-sm underline underline-offset-4 decoration-[#E1E0CC]/30 hover:decoration-[#E1E0CC] transition-colors"
-            >
-              rezwannahid1996@gmail.com
             </a>
           </div>
         </motion.div>

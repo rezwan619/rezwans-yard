@@ -28,7 +28,7 @@ export const PROJECTS: Project[] = [
     full: '/work/p1-full.webp',
     pdf: '/p1.pdf',
     brief:
-      'A brand site for a company that turns construction scaffolding into urban architecture. The site had to make an infrastructure product feel premium — and prove it beats the old way.',
+      'A brand site for a company that turns construction scaffolding into urban architecture. The site had to make an infrastructure product feel premium, and prove it beats the old way.',
     designed: [
       'Editorial hero and brand story',
       'Proof band with key numbers',

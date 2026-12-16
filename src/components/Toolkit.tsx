@@ -104,7 +104,7 @@ export default function Toolkit() {
             ]}
           />
           <p className="text-gray-500 text-xs sm:text-sm md:text-base mt-4 max-w-md">
-            What is open every day — from the first prompt to the A/B test that
+            What is open every day, from the first prompt to the A/B test that
             proves it worked.
           </p>
         </div>
