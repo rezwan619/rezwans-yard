@@ -43,7 +43,7 @@ const reliefFragment = /* glsl */ `
     vec4 c = texture2D(uColor, vUv);
     if (c.a < 0.5) discard;
     vec3 L = normalize(vec3(-0.45, 0.55, 0.75));
-    float lit = 0.62 + 0.55 * max(dot(normalize(vNormal), L), 0.0);
+    float lit = 0.9 + 0.16 * max(dot(normalize(vNormal), L), 0.0);
     gl_FragColor = vec4(c.rgb * lit, 1.0);
   }
 `
@@ -192,15 +192,15 @@ function Bust({ reduced }: { reduced: boolean }) {
     const w = h * IMG_ASPECT
     mesh.current.scale.set(w / IMG_ASPECT, h, 1)
     mesh.current.position.set(0, mobile ? viewport.height * 0.06 : -viewport.height / 2 + h / 2, 0)
-    reliefUniforms.uDepthScale.value = h * 0.32
+    reliefUniforms.uDepthScale.value = h * 0.2
     reliefUniforms.uSize.value.set(w, h)
 
     /* slow turn, plus a lean toward the cursor */
     const p = pointer.current
     const active = performance.now() - p.at < 3000 && p.x >= 0 && p.x <= 1 && p.y >= 0 && p.y <= 1
-    tilt.current.x += ((active ? (p.x - 0.5) * 0.5 : 0) - tilt.current.x) * Math.min(1, dt * 2.5)
-    tilt.current.y += ((active ? (p.y - 0.5) * 0.18 : 0) - tilt.current.y) * Math.min(1, dt * 2.5)
-    const sway = reduced ? 0 : Math.sin((t / 11) * Math.PI * 2) * 0.42
+    tilt.current.x += ((active ? (p.x - 0.5) * 0.16 : 0) - tilt.current.x) * Math.min(1, dt * 2.5)
+    tilt.current.y += ((active ? (p.y - 0.5) * 0.07 : 0) - tilt.current.y) * Math.min(1, dt * 2.5)
+    const sway = reduced ? 0 : Math.sin((t / 9) * Math.PI * 2) * 0.12
     mesh.current.rotation.set(tilt.current.y, sway + tilt.current.x, 0)
 
     /* trail: fade, then draw along the path the cursor moved */
