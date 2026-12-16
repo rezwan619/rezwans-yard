@@ -14,7 +14,12 @@ import * as THREE from 'three'
  *    magnet; a spring pulls them home and the marble forms again.
  */
 
-const IMG_ASPECT = 1122 / 1402
+const IMG_W = 1122
+const IMG_H = 1402
+const IMG_ASPECT = IMG_W / IMG_H
+const EYE_L = [466, 445] // iris centres in the bust image, px
+const EYE_R = [667, 446]
+const LOOK_MAX = [9, 2.5] // furthest the irises move, image px
 const CELL = 3 // css px per particle
 
 /* ---------- relief ---------- */
@@ -39,10 +44,24 @@ const reliefVertex = /* glsl */ `
 
 const reliefFragment = /* glsl */ `
   uniform sampler2D uColor;
+  uniform vec2 uEye1;    // iris centres, image uv
+  uniform vec2 uEye2;
+  uniform vec2 uImg;     // image size, px
+  uniform vec2 uLook;    // how far the irises move, image uv
   varying vec2 vUv;
   varying vec3 vNormal;
+
+  // slide the iris as one solid piece; only the white of the eye stretches,
+  // and the eye corners stay where they are
+  vec2 look(vec2 uv, vec2 eye) {
+    vec2 d = abs(uv - eye) * uImg;
+    float w = (1.0 - smoothstep(17.0, 40.0, d.x)) * (1.0 - smoothstep(12.0, 22.0, d.y));
+    return uLook * w;
+  }
+
   void main() {
-    vec4 c = texture2D(uColor, vUv);
+    vec2 uv = vUv - look(vUv, uEye1) - look(vUv, uEye2);
+    vec4 c = texture2D(uColor, uv);
     if (c.a < 0.5) discard;
     float lit = 0.9 + 0.16 * max(dot(normalize(vNormal), normalize(vec3(-0.45, 0.55, 0.75))), 0.0);
     gl_FragColor = vec4(c.rgb * lit, 1.0);
@@ -197,6 +216,10 @@ function Bust({ reduced }: { reduced: boolean }) {
       uDepthScale: { value: 0.2 },
       uTexel: { value: new THREE.Vector2(1 / 560, 1 / 700) },
       uSize: { value: new THREE.Vector2(IMG_ASPECT, 1) },
+      uEye1: { value: new THREE.Vector2(EYE_L[0] / IMG_W, 1 - EYE_L[1] / IMG_H) },
+      uEye2: { value: new THREE.Vector2(EYE_R[0] / IMG_W, 1 - EYE_R[1] / IMG_H) },
+      uImg: { value: new THREE.Vector2(IMG_W, IMG_H) },
+      uLook: { value: new THREE.Vector2() },
     }),
     [color, depth],
   )
@@ -296,6 +319,27 @@ function Bust({ reduced }: { reduced: boolean }) {
     /* the bust stays still and flat: no turn, no lean */
     const p = pointer.current
     mesh.current.rotation.set(0, 0, 0)
+
+    /* eyes follow the cursor */
+    {
+      const pxH = (h / viewport.height) * H
+      const pxW = pxH * IMG_ASPECT
+      const ex = W / 2 - pxW / 2 + (((EYE_L[0] + EYE_R[0]) / 2) / IMG_W) * pxW
+      const ey = pxH * (1 - (EYE_L[1] + EYE_R[1]) / 2 / IMG_H)
+      let tx = 0
+      let ty = 0
+      if (!reduced && p.inside) {
+        const dx = p.x - ex
+        const dy = p.y - ey
+        const k = 1 / (Math.hypot(dx, dy) + 260) // saturates far from the face
+        tx = dx * k
+        ty = dy * k
+      }
+      const look = reliefUniforms.uLook.value
+      const ease = Math.min(1, dt * 7)
+      look.x += ((tx * LOOK_MAX[0]) / IMG_W - look.x) * ease
+      look.y += ((ty * LOOK_MAX[1]) / IMG_H - look.y) * ease
+    }
 
     /* particle grid over the bust area (rebuilt on resize) */
     const pxPerUnit = H / viewport.height
