@@ -183,8 +183,8 @@ function Hall() {
         >
           <div className="max-w-[1400px] mx-auto">
             <p className="text-[11px] uppercase tracking-[0.3em] text-[#c9a04a] mb-4">Selected work</p>
-            <h2 id="works-title" className="text-primary text-5xl md:text-7xl font-normal tracking-tight">
-              Shipped <span className="italic font-serif">work.</span>
+            <h2 id="works-title" className="display-heading text-primary text-5xl md:text-7xl">
+              Shipped work.
             </h2>
             <p className="text-gray-300/80 text-sm md:text-base mt-5 max-w-md leading-relaxed">
               Product sites and web apps for fintech, trading, SaaS and education. Walk the hall and open any
@@ -213,7 +213,7 @@ function Hall() {
                 <p className="text-[11px] uppercase tracking-[0.3em] text-[#c9a04a]">
                   Room {pad(room + 1)} <span className="text-gray-500">/ {pad(PROJECTS.length)}</span>
                 </p>
-                <h3 className="text-primary text-4xl md:text-5xl mt-2 font-serif italic leading-none">
+                <h3 className="display-heading text-primary text-4xl md:text-5xl mt-2">
                   {PROJECTS[room].title}
                 </h3>
                 <p className="text-gray-400 text-xs uppercase tracking-[0.18em] mt-3">
@@ -253,7 +253,7 @@ function Hall() {
                 transition={{ duration: 0.45, ease }}
               >
                 <p className="text-[11px] uppercase tracking-[0.3em] text-[#c9a04a]">End of the hall</p>
-                <h3 className="text-primary text-4xl md:text-5xl mt-2 font-serif italic leading-none">More in Figma</h3>
+                <h3 className="display-heading text-primary text-4xl md:text-5xl mt-2">More in Figma</h3>
                 <p className="text-gray-300/85 text-sm leading-relaxed mt-4">
                   The full design file holds more screens, flows and systems.
                 </p>

@@ -66,7 +66,7 @@ function ProjectCard({ project, index, onOpen }: { project: Project; index: numb
         <div className="p-5 md:p-6 flex items-end justify-between gap-4" style={{ transform: 'translateZ(30px)' }}>
           <div className="min-w-0">
             <p className="text-gray-500 text-[10px] sm:text-xs uppercase tracking-[0.2em] mb-1">{project.category}</p>
-            <h3 className="text-primary text-lg md:text-xl font-medium truncate">{project.title}</h3>
+            <h3 className="display-heading text-primary text-lg md:text-xl truncate">{project.title}</h3>
           </div>
           <span className="text-gray-500 text-xs sm:text-sm shrink-0">{project.year}</span>
         </div>
@@ -216,7 +216,7 @@ export function ProjectModal({ project, onClose }: { project: Project | null; on
                   <X className="w-4 h-4" />
                 </button>
               </div>
-              <h2 className="text-primary text-3xl sm:text-4xl font-normal mt-2 tracking-tight">{project.title}</h2>
+              <h2 className="display-heading text-primary text-3xl sm:text-4xl mt-2">{project.title}</h2>
 
               <p className="text-gray-500 text-[11px] uppercase tracking-[0.2em] mt-8 mb-2">The brief</p>
               <p className="text-gray-300 text-sm leading-relaxed">{project.brief}</p>
@@ -273,10 +273,10 @@ export default function Works() {
       <div className="max-w-7xl mx-auto">
         <div className="text-center mb-14 md:mb-20 flex flex-col items-center gap-1">
           <WordsPullUpMultiStyle
-            className="text-3xl sm:text-4xl md:text-5xl lg:text-6xl font-normal"
+            className="display-heading text-3xl sm:text-4xl md:text-5xl lg:text-6xl"
             segments={[
               { text: 'Shipped', className: 'text-primary' },
-              { text: 'work.', className: 'italic font-serif text-primary' },
+              { text: 'work.', className: 'text-primary' },
             ]}
           />
           <p className="text-gray-400 text-sm md:text-base mt-4 max-w-md">
@@ -295,7 +295,7 @@ export default function Works() {
             rel="noreferrer"
             className="group rounded-2xl border border-dashed border-white/15 hover:border-primary/50 flex flex-col items-center justify-center gap-3 p-10 min-h-[240px] transition-colors"
           >
-            <span className="font-serif italic text-3xl text-primary">More in Figma</span>
+            <span className="display-heading text-3xl text-primary">More in Figma</span>
             <span className="inline-flex items-center gap-2 text-sm text-gray-400 group-hover:text-primary transition-colors">
               Open the full design file <ArrowRight className="w-4 h-4 group-hover:translate-x-1 transition-transform" />
             </span>

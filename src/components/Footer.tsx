@@ -35,14 +35,14 @@ export default function Footer() {
                 Have something to ship?
               </p>
               <h2
-                className="text-4xl sm:text-5xl md:text-6xl lg:text-7xl font-normal leading-[0.95] tracking-[-0.02em]"
+                className="display-heading text-4xl sm:text-5xl md:text-6xl lg:text-7xl"
                 style={{ color: '#E1E0CC' }}
               >
                 Let's build a{' '}
-                <span className="italic font-serif">product</span>
+                product
                 <br />
                 people{' '}
-                <span className="italic font-serif">love.</span>
+                love.
               </h2>
             </div>
             <div className="col-span-12 md:col-span-5 md:pt-4 flex flex-col gap-4">

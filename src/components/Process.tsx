@@ -63,7 +63,7 @@ function StepRow({ step, index }: RowProps) {
         </p>
       </div>
       <div className="col-span-10 md:col-span-3">
-        <h3 className="text-primary text-xl sm:text-2xl md:text-3xl font-medium">
+        <h3 className="display-heading text-primary text-xl sm:text-2xl md:text-3xl">
           {step.title}
         </h3>
       </div>
@@ -82,10 +82,10 @@ export default function Process() {
       <div className="max-w-7xl mx-auto">
         <div className="text-center mb-16 md:mb-20 flex flex-col items-center gap-1">
           <WordsPullUpMultiStyle
-            className="text-3xl sm:text-4xl md:text-5xl lg:text-6xl font-normal"
+            className="display-heading text-3xl sm:text-4xl md:text-5xl lg:text-6xl"
             segments={[
               { text: 'How the', className: 'text-primary' },
-              { text: 'work', className: 'italic font-serif text-primary' },
+              { text: 'work', className: 'text-primary' },
               { text: 'gets made.', className: 'text-primary' },
             ]}
           />

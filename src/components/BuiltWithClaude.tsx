@@ -63,10 +63,10 @@ export default function BuiltWithClaude() {
         <div className="text-center mb-14 md:mb-20 flex flex-col items-center gap-1">
           <p className="text-primary/60 text-[11px] uppercase tracking-[0.25em] mb-4">How this site was made</p>
           <WordsPullUpMultiStyle
-            className="text-3xl sm:text-4xl md:text-5xl lg:text-6xl font-normal"
+            className="display-heading text-3xl sm:text-4xl md:text-5xl lg:text-6xl"
             segments={[
               { text: 'Two days.', className: 'text-primary' },
-              { text: 'One designer.', className: 'italic font-serif text-primary' },
+              { text: 'One designer.', className: 'text-primary' },
               { text: 'One Claude.', className: 'text-primary' },
             ]}
           />
@@ -123,7 +123,7 @@ export default function BuiltWithClaude() {
                 transition={{ delay: k * 0.1, duration: 0.6 }}
                 className="rounded-2xl border border-white/10 p-6"
               >
-                <p className="font-serif italic text-2xl text-primary mb-3">{col.title}</p>
+                <p className="display-heading text-2xl text-primary mb-3">{col.title}</p>
                 <ul className="space-y-2">
                   {col.items.map((it) => (
                     <li key={it} className="text-gray-400 text-sm flex gap-2">

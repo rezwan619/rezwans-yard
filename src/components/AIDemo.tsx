@@ -262,10 +262,10 @@ export default function AIDemo() {
             Live prototype · try it
           </p>
           <WordsPullUpMultiStyle
-            className="text-3xl sm:text-4xl md:text-5xl lg:text-6xl font-normal"
+            className="display-heading text-3xl sm:text-4xl md:text-5xl lg:text-6xl"
             segments={[
               { text: 'Designing for', className: 'text-primary' },
-              { text: 'the wait,', className: 'italic font-serif text-primary' },
+              { text: 'the wait,', className: 'text-primary' },
               { text: 'the choice and the miss.', className: 'text-primary' },
             ]}
           />

@@ -44,10 +44,10 @@ export default function Playground() {
         <div className="text-center mb-14 md:mb-20 flex flex-col items-center gap-1">
           <p className="text-primary/60 text-[11px] uppercase tracking-[0.25em] mb-4">Design system · play with it</p>
           <WordsPullUpMultiStyle
-            className="text-3xl sm:text-4xl md:text-5xl lg:text-6xl font-normal"
+            className="display-heading text-3xl sm:text-4xl md:text-5xl lg:text-6xl"
             segments={[
               { text: 'One set of tokens.', className: 'text-primary' },
-              { text: 'Every screen follows.', className: 'italic font-serif text-primary' },
+              { text: 'Every screen follows.', className: 'text-primary' },
             ]}
           />
           <p className="text-gray-400 text-sm md:text-base mt-5 max-w-xl">

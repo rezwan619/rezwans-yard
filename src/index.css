@@ -90,3 +90,10 @@ body {
   background: rgba(242, 169, 59, 0.35);
   color: transparent;
 }
+
+/* Headings: the same type as the hero name (regular weight, tight letter spacing). */
+.display-heading {
+  font-weight: 400;
+  letter-spacing: -0.045em;
+  line-height: 0.95;
+}

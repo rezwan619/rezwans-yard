@@ -14,10 +14,10 @@ export default function Impact() {
       <div className="max-w-7xl mx-auto">
         <div className="text-center mb-14 md:mb-16 flex flex-col items-center gap-1">
           <WordsPullUpMultiStyle
-            className="text-3xl sm:text-4xl md:text-5xl lg:text-6xl font-normal"
+            className="display-heading text-3xl sm:text-4xl md:text-5xl lg:text-6xl"
             segments={[
               { text: 'Problem.', className: 'text-primary' },
-              { text: 'Process.', className: 'italic font-serif text-primary' },
+              { text: 'Process.', className: 'text-primary' },
               { text: 'Result.', className: 'text-primary' },
             ]}
           />
