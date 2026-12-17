@@ -1,0 +1,324 @@
+// Lays out the toolkit text on the parchment and renders it as an ink mask.
+// Every glyph pixel also gets a "line index", so the shader can reveal the ink
+// stroke by stroke as the quill moves along each line.
+
+import { TOOL_GROUPS, TOOLKIT_SUB, TOOLKIT_TITLE } from '../../../data/toolkit'
+
+// World size of the sheet and the rolls.
+export const PW = 7.2 // paper width
+export const PH = 6.0 // full paper height (the rest sits on the rolls)
+export const H_OPEN = 4.7 // distance between roll centres when open
+export const R_CLOSED = 0.3
+export const R_OPEN = 0.22
+
+// Ink texture size (canvas px).
+export const TW = 2560
+export const TH = Math.round((TW * PH) / PW)
+export const PX = TW / PW // canvas px per world unit
+
+export const MAX_LINES = 40
+
+const F_TITLE = '"Pinyon Script"'
+const F_BODY = '"IM Fell English"'
+const F_CAPS = '"IM Fell English SC"'
+
+export type LineKind = 'title' | 'sub' | 'divider' | 'heading' | 'item'
+
+export interface InkLine {
+  kind: LineKind
+  text: string
+  red: boolean
+  font: string
+  family: string
+  italic: boolean
+  size: number
+  /** text left edge, width and baseline, in canvas px */
+  x: number
+  w: number
+  base: number
+  ascent: number
+  descent: number
+  t0: number
+  t1: number
+  /** ink extents per column, used to move the quill tip over real strokes */
+  bx0: number
+  step: number
+  top: Float32Array
+  bot: Float32Array
+  note?: string
+}
+
+export interface InkLayout {
+  ink: Uint8Array<ArrayBuffer> // RG: dark ink, red ink
+  idx: Uint8Array<ArrayBuffer> // R: line index + 1
+  lines: InkLine[]
+  noteBase: number
+}
+
+export const toLocal = (cx: number, cy: number): [number, number] => [cx / PX - PW / 2, PH / 2 - cy / PX]
+
+export async function loadInkFonts() {
+  await Promise.all([
+    document.fonts.load(`120px ${F_TITLE}`, 'The Toolkit'),
+    document.fonts.load(`44px ${F_BODY}`, 'Figma'),
+    document.fonts.load(`italic 44px ${F_BODY}`, 'What'),
+    document.fonts.load(`50px ${F_CAPS}`, 'Product'),
+  ])
+}
+
+function drawDivider(ctx: CanvasRenderingContext2D, cx: number, cy: number) {
+  ctx.strokeStyle = '#fff'
+  ctx.fillStyle = '#fff'
+  ctx.lineCap = 'round'
+  // centre lozenge
+  ctx.beginPath()
+  ctx.moveTo(cx, cy - 11)
+  ctx.lineTo(cx + 9, cy)
+  ctx.lineTo(cx, cy + 11)
+  ctx.lineTo(cx - 9, cy)
+  ctx.closePath()
+  ctx.fill()
+  for (const s of [-1, 1]) {
+    // tapered swell: several passes, thinner towards the tips
+    for (let k = 0; k < 3; k++) {
+      ctx.lineWidth = 3.2 - k
+      ctx.beginPath()
+      ctx.moveTo(cx + s * 22, cy)
+      ctx.bezierCurveTo(cx + s * 90, cy - 16, cx + s * 170, cy + 14, cx + s * (250 - k * 4), cy + 1)
+      ctx.stroke()
+    }
+    ctx.lineWidth = 1.8
+    ctx.beginPath()
+    ctx.moveTo(cx + s * 246, cy + 1)
+    ctx.bezierCurveTo(cx + s * 290, cy - 6, cx + s * 300, cy - 22, cx + s * 282, cy - 24)
+    ctx.bezierCurveTo(cx + s * 268, cy - 25, cx + s * 266, cy - 12, cx + s * 278, cy - 10)
+    ctx.stroke()
+    ctx.beginPath()
+    ctx.arc(cx + s * 40, cy + 9, 2.6, 0, Math.PI * 2)
+    ctx.arc(cx + s * 200, cy - 9, 2.2, 0, Math.PI * 2)
+    ctx.fill()
+  }
+}
+
+export function buildInkLayout(): InkLayout {
+  const meas = document.createElement('canvas').getContext('2d')!
+  const lines: InkLine[] = []
+
+  const make = (
+    kind: LineKind,
+    text: string,
+    family: string,
+    size: number,
+    italic: boolean,
+    red: boolean,
+    x: number | 'center',
+    base: number,
+    note?: string,
+  ) => {
+    const font = `${italic ? 'italic ' : ''}${size}px ${family}`
+    meas.font = font
+    const m = meas.measureText(text)
+    const w = kind === 'divider' ? 600 : m.width
+    const ascent = m.fontBoundingBoxAscent || size * 0.9
+    const descent = m.fontBoundingBoxDescent || size * 0.3
+    const l: InkLine = {
+      kind,
+      text,
+      red,
+      font,
+      family,
+      italic,
+      size,
+      x: x === 'center' ? (TW - w) / 2 : x,
+      w,
+      base,
+      ascent,
+      descent,
+      t0: 0,
+      t1: 0,
+      bx0: 0,
+      step: 4,
+      top: new Float32Array(0),
+      bot: new Float32Array(0),
+      note,
+    }
+    lines.push(l)
+    return l
+  }
+
+  // Vertical rhythm, centred in the part of the sheet that is visible when open.
+  const visHalf = (H_OPEN / 2 - R_OPEN) * PX
+  let y = TH / 2 - visHalf + 0.2 * PX + 8
+
+  const titleBase = y + 122
+  make('title', TOOLKIT_TITLE, F_TITLE, 140, false, false, 'center', titleBase)
+  const subBase = titleBase + 74
+  make('sub', TOOLKIT_SUB, F_BODY, 46, true, false, 'center', subBase)
+  const divY = subBase + 52
+  make('divider', '', F_BODY, 30, false, true, 'center', divY)
+
+  // Two columns, two rows of groups.
+  const colW = [0, 0]
+  TOOL_GROUPS.forEach((g, gi) => {
+    meas.font = `58px ${F_CAPS}`
+    let w = meas.measureText(g.label).width
+    meas.font = `50px ${F_BODY}`
+    for (const t of g.tools) w = Math.max(w, meas.measureText(t.name).width)
+    colW[gi % 2] = Math.max(colW[gi % 2], w)
+  })
+  const gap = 230
+  const x0 = (TW - (colW[0] + gap + colW[1])) / 2
+  const colX = [x0, x0 + colW[0] + gap]
+
+  const ITEM = 66
+  const row1Head = divY + 100
+  const row2Head = row1Head + 82 + ITEM * 5 + 112
+  TOOL_GROUPS.forEach((g, gi) => {
+    const cx = colX[gi % 2]
+    const hb = gi < 2 ? row1Head : row2Head
+    make('heading', g.label, F_CAPS, 58, false, true, cx, hb)
+    g.tools.forEach((t, ti) => make('item', t.name, F_BODY, 50, false, false, cx, hb + 82 + ti * ITEM, t.note))
+  })
+  // Reading order: title, sub, divider, then group by group (heading, items).
+  // `make` already pushed them in that order.
+  y = row2Head + 82 + ITEM * 5
+  const noteBase = y + 92
+
+  // Render each line on its own small canvas and merge into the big buffers.
+  const ink = new Uint8Array(TW * TH * 2)
+  const idx = new Uint8Array(TW * TH)
+  const idxA = new Uint8Array(TW * TH)
+  const scratch = document.createElement('canvas')
+  const sc = scratch.getContext('2d', { willReadFrequently: true })!
+
+  lines.forEach((l, li) => {
+    const padX = l.kind === 'title' ? l.size * 0.6 : l.kind === 'divider' ? 20 : l.size * 0.3
+    const bx0 = Math.max(0, Math.floor(l.x - padX))
+    const bx1 = Math.min(TW, Math.ceil(l.x + l.w + padX))
+    const by0 = Math.max(0, Math.floor(l.base - (l.kind === 'title' ? l.size * 1.25 : l.kind === 'divider' ? 40 : l.size * 1.15)))
+    const by1 = Math.min(TH, Math.ceil(l.base + (l.kind === 'title' ? l.size * 0.75 : l.kind === 'divider' ? 40 : l.size * 0.6)))
+    const bw = bx1 - bx0
+    const bh = by1 - by0
+    scratch.width = bw
+    scratch.height = bh
+    sc.clearRect(0, 0, bw, bh)
+    if (l.kind === 'divider') {
+      drawDivider(sc, l.x + l.w / 2 - bx0, l.base - by0)
+    } else {
+      sc.font = l.font
+      sc.fillStyle = '#fff'
+      sc.textBaseline = 'alphabetic'
+      sc.fillText(l.text, l.x - bx0, l.base - by0)
+    }
+    const data = sc.getImageData(0, 0, bw, bh).data
+    const ch = l.red ? 1 : 0
+
+    const step = 4
+    const cols = Math.ceil(bw / step)
+    const top = new Float32Array(cols).fill(NaN)
+    const bot = new Float32Array(cols).fill(NaN)
+
+    for (let r = 0; r < bh; r++) {
+      const gy = by0 + r
+      const fy = TH - 1 - gy // textures start at the bottom row
+      for (let c = 0; c < bw; c++) {
+        const a = data[(r * bw + c) * 4 + 3]
+        if (!a) continue
+        const gi = fy * TW + bx0 + c
+        if (a > ink[gi * 2 + ch]) ink[gi * 2 + ch] = a
+        if (a > idxA[gi]) {
+          idxA[gi] = a
+          idx[gi] = li + 1
+        }
+        if (a > 110) {
+          const k = (c / step) | 0
+          if (Number.isNaN(top[k]) || gy < top[k]) top[k] = gy
+          if (Number.isNaN(bot[k]) || gy > bot[k]) bot[k] = gy
+        }
+      }
+    }
+    l.bx0 = bx0
+    l.step = step
+    l.top = top
+    l.bot = bot
+  })
+
+  // Timing: each line costs its width (slower for big script), plus travel.
+  const LEAD = 340
+  const cost = (l: InkLine) =>
+    l.w * (l.kind === 'title' ? 1.6 : l.kind === 'heading' ? 1.1 : l.kind === 'divider' ? 0.7 : l.kind === 'sub' ? 0.8 : 1)
+  let t = LEAD
+  lines.forEach((l, i) => {
+    if (i > 0) {
+      const p = lines[i - 1]
+      t += 60 + 0.3 * Math.hypot(l.x - (p.x + p.w), l.base - p.base)
+    }
+    l.t0 = t
+    t += cost(l)
+    l.t1 = t
+  })
+  for (const l of lines) {
+    l.t0 /= t
+    l.t1 /= t
+  }
+
+  return { ink, idx, lines, noteBase }
+}
+
+const lerp = (a: number, b: number, k: number) => a + (b - a) * k
+const ease = (k: number) => (k < 0.5 ? 4 * k * k * k : 1 - Math.pow(-2 * k + 2, 3) / 2)
+
+/** Where the quill should touch for write progress W (0..1), in sheet-local units. */
+export function quillTip(L: InkLayout, W: number, out: { x: number; y: number; z: number }) {
+  const lines = L.lines
+  const first = lines[0]
+  if (W <= first.t0) {
+    const k = ease(Math.max(0, W / first.t0))
+    const [sx, sy] = toLocal(first.x, first.base - first.size * 0.35)
+    out.x = lerp(PW * 0.62, sx, k)
+    out.y = lerp(1.9, sy, k)
+    out.z = lerp(1.6, 0.04, k)
+    return
+  }
+  for (let i = 0; i < lines.length; i++) {
+    const l = lines[i]
+    if (W > l.t1) continue
+    if (W >= l.t0) {
+      const s = (W - l.t0) / (l.t1 - l.t0)
+      const cx = l.x + s * l.w
+      const f = (cx - l.bx0) / l.step
+      const k0 = Math.max(0, Math.min(l.top.length - 1, Math.floor(f)))
+      const tp = l.top[k0]
+      const bt = l.bot[k0]
+      let cy = l.base - l.size * 0.35
+      let z = 0.035
+      if (!Number.isNaN(tp)) {
+        const phase = ((cx - l.x) / (l.size * 0.22)) * Math.PI
+        const m = 0.5 - 0.5 * Math.cos(phase)
+        cy = lerp(bt, tp, m)
+        z = 0
+      }
+      const [x, y] = toLocal(cx, cy)
+      out.x = x
+      out.y = y
+      out.z = z
+      return
+    }
+    // travelling between the previous line and this one
+    const p = lines[i - 1]
+    const k = (W - p.t1) / (l.t0 - p.t1)
+    const e = ease(k)
+    const [ax, ay] = toLocal(p.x + p.w, p.base - p.size * 0.35)
+    const [bx, by] = toLocal(l.x, l.base - l.size * 0.35)
+    const d = Math.hypot(bx - ax, by - ay)
+    out.x = lerp(ax, bx, e)
+    out.y = lerp(ay, by, e)
+    out.z = Math.sin(Math.PI * k) * Math.min(0.4, 0.06 + d * 0.1)
+    return
+  }
+  const l = lines[lines.length - 1]
+  const [x, y] = toLocal(l.x + l.w, l.base - l.size * 0.35)
+  out.x = x
+  out.y = y
+  out.z = 0.04
+}

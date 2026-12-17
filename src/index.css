@@ -70,3 +70,19 @@ body {
   opacity: var(--glow);
   transition: opacity 0.4s ease;
 }
+
+/* Invisible text layer over the toolkit scroll: selectable, hoverable once written. */
+.ink-overlay span {
+  color: transparent;
+  pointer-events: none;
+}
+.ink-overlay[data-live='1'] span {
+  pointer-events: auto;
+}
+.ink-overlay[data-live='1'] .ink-item {
+  cursor: default;
+}
+.ink-overlay ::selection {
+  background: rgba(242, 169, 59, 0.35);
+  color: transparent;
+}

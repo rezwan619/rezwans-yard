@@ -1,89 +1,37 @@
-import { useRef } from 'react'
-import { motion, useInView } from 'framer-motion'
+import { lazy, Suspense, useEffect, useRef, useState } from 'react'
+import { motion, useInView, useReducedMotion, useScroll } from 'framer-motion'
 import WordsPullUpMultiStyle from './WordsPullUpMultiStyle'
+import { TOOL_GROUPS, TOOLKIT_SUB, type ToolGroup } from '../data/toolkit'
 
-interface ToolGroup {
-  label: string
-  tools: string[]
+const ScrollScene = lazy(() => import('./three/ScrollScene'))
+
+function hasWebGL() {
+  try {
+    const c = document.createElement('canvas')
+    return !!c.getContext('webgl2')
+  } catch {
+    return false
+  }
 }
 
-const GROUPS: ToolGroup[] = [
-  {
-    label: 'Product design',
-    tools: [
-      'Figma: auto layout, variants, variables',
-      'Design systems + tokens',
-      'Mobile-first + iOS patterns',
-      'Information architecture',
-      'Interaction design',
-      'Accessibility',
-    ],
-  },
-  {
-    label: 'AI-native workflow',
-    tools: [
-      'Claude + Claude Code',
-      'Figma via MCP',
-      'Midjourney',
-      'GPT image generation',
-      'Figma AI',
-      'AI UX: waits, variations, recovery',
-    ],
-  },
-  {
-    label: 'Prototype & build',
-    tools: [
-      'React + HTML/CSS prototypes',
-      'three.js / WebGL',
-      'Framer Motion',
-      'Shopify',
-      'Webflow',
-      'WordPress',
-    ],
-  },
-  {
-    label: 'Research & CRO',
-    tools: [
-      'A/B testing',
-      'Funnel + checkout analysis',
-      'Session recordings',
-      'Heuristic reviews',
-      'Offer + CTA testing',
-      'Usability feedback',
-    ],
-  },
-]
-
-interface ColumnProps {
-  group: ToolGroup
-  index: number
-}
-
-function ToolColumn({ group, index }: ColumnProps) {
+/* Plain list, used when the browser cannot draw the 3D scroll. */
+function ToolColumn({ group, index }: { group: ToolGroup; index: number }) {
   const ref = useRef<HTMLDivElement>(null)
   const inView = useInView(ref, { once: true, margin: '-80px' })
-
   return (
     <motion.div
       ref={ref}
       initial={{ y: 24, opacity: 0 }}
       animate={inView ? { y: 0, opacity: 1 } : {}}
-      transition={{
-        duration: 0.7,
-        delay: index * 0.1,
-        ease: [0.22, 1, 0.36, 1],
-      }}
+      transition={{ duration: 0.7, delay: index * 0.1, ease: [0.22, 1, 0.36, 1] }}
     >
       <p className="text-gray-500 text-[10px] sm:text-xs uppercase tracking-[0.25em] mb-5 pb-4 border-b border-white/10">
         {group.label}
       </p>
       <ul className="space-y-2.5">
         {group.tools.map((t) => (
-          <li
-            key={t}
-            className="text-primary text-sm sm:text-base font-medium"
-          >
-            {t}
+          <li key={t.name} className="text-primary text-sm sm:text-base font-medium">
+            {t.name}
           </li>
         ))}
       </ul>
@@ -91,29 +39,97 @@ function ToolColumn({ group, index }: ColumnProps) {
   )
 }
 
-export default function Toolkit() {
+function FallbackList() {
   return (
-    <section className="bg-black py-24 md:py-32 px-4 md:px-6 border-t border-white/5">
-      <div className="max-w-7xl mx-auto">
-        <div className="text-center mb-16 md:mb-20 flex flex-col items-center gap-1">
-          <WordsPullUpMultiStyle
-            className="text-3xl sm:text-4xl md:text-5xl lg:text-6xl font-normal"
-            segments={[
-              { text: 'The', className: 'text-primary' },
-              { text: 'toolkit.', className: 'italic font-serif text-primary' },
-            ]}
-          />
-          <p className="text-gray-500 text-xs sm:text-sm md:text-base mt-4 max-w-md">
-            What is open every day, from the first prompt to the A/B test that
-            proves it worked.
-          </p>
-        </div>
+    <div className="py-24 md:py-32 px-4 md:px-6 max-w-7xl mx-auto">
+      <div className="text-center mb-16 md:mb-20 flex flex-col items-center gap-1">
+        <WordsPullUpMultiStyle
+          className="text-3xl sm:text-4xl md:text-5xl lg:text-6xl font-normal"
+          segments={[
+            { text: 'The', className: 'text-primary' },
+            { text: 'toolkit.', className: 'italic font-serif text-primary' },
+          ]}
+        />
+        <p className="text-gray-500 text-xs sm:text-sm md:text-base mt-4 max-w-md">{TOOLKIT_SUB}</p>
+      </div>
+      <div className="grid grid-cols-2 lg:grid-cols-4 gap-10 md:gap-12 lg:gap-16">
+        {TOOL_GROUPS.map((g, i) => (
+          <ToolColumn key={g.label} group={g} index={i} />
+        ))}
+      </div>
+    </div>
+  )
+}
 
-        <div className="grid grid-cols-2 lg:grid-cols-4 gap-10 md:gap-12 lg:gap-16">
-          {GROUPS.map((g, i) => (
-            <ToolColumn key={g.label} group={g} index={i} />
-          ))}
+export default function Toolkit() {
+  const reduced = !!useReducedMotion()
+  const ref = useRef<HTMLElement>(null)
+  const [gl, setGl] = useState(true)
+  const [near, setNear] = useState(false)
+  const [active, setActive] = useState(false)
+
+  useEffect(() => setGl(hasWebGL()), [])
+
+  // The section stays pinned while you scroll: the seal breaks, the scroll opens, the quill writes.
+  const { scrollYProgress } = useScroll({ target: ref, offset: ['start start', 'end end'] })
+
+  useEffect(() => {
+    const el = ref.current
+    if (!el) return
+    const preload = new IntersectionObserver(([e]) => e.isIntersecting && setNear(true), {
+      rootMargin: '1500px 0px',
+    })
+    const vis = new IntersectionObserver(([e]) => setActive(e.isIntersecting), { threshold: 0 })
+    preload.observe(el)
+    vis.observe(el)
+    return () => {
+      preload.disconnect()
+      vis.disconnect()
+    }
+  }, [])
+
+  return (
+    <section
+      ref={ref}
+      aria-labelledby="toolkit-title"
+      className={`relative bg-black border-t border-white/5 ${gl && !reduced ? 'h-[380svh]' : ''}`}
+    >
+      {gl ? (
+        <div className="sticky top-0 h-[100svh] min-h-[640px] w-full overflow-hidden">
+          <div
+            className="absolute inset-0 pointer-events-none"
+            style={{
+              background:
+                'radial-gradient(55% 60% at 50% 52%, rgba(120,62,24,0.2) 0%, rgba(40,18,8,0.1) 45%, rgba(0,0,0,0) 75%)',
+            }}
+          />
+          <div className="noise-overlay absolute inset-0 opacity-[0.12] mix-blend-overlay pointer-events-none" />
+          {near && (
+            <Suspense fallback={null}>
+              <ScrollScene progress={scrollYProgress} active={active} reduced={reduced} />
+            </Suspense>
+          )}
         </div>
+      ) : (
+        <FallbackList />
+      )}
+
+      {/* Same content for screen readers and search engines. */}
+      <div className="sr-only">
+        <h2 id="toolkit-title">The toolkit</h2>
+        <p>{TOOLKIT_SUB}</p>
+        {TOOL_GROUPS.map((g) => (
+          <div key={g.label}>
+            <h3>{g.label}</h3>
+            <ul>
+              {g.tools.map((t) => (
+                <li key={t.name}>
+                  {t.name}: {t.note}
+                </li>
+              ))}
+            </ul>
+          </div>
+        ))}
       </div>
     </section>
   )
