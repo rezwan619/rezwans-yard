@@ -1,4 +1,5 @@
 import { MAX_LINES, TH, TW } from './ink'
+import { MAX_ABOUT_LINES } from './about'
 
 const NOISE = /* glsl */ `
 float h21(vec2 p){ p = fract(p * vec2(233.34, 851.73)); p += dot(p, p + 23.45); return fract(p.x * p.y); }
@@ -106,8 +107,9 @@ void main(){
 `
 
 export const paperFragment = /* glsl */ `
-uniform sampler2D uBake, uInk, uIdx, uNote, uAbout;
-uniform float uTkFade;
+uniform sampler2D uBake, uInk, uIdx, uNote, uAbout, uAIdx;
+uniform float uTkFade, uAWrite, uADry;
+uniform vec4 uALine[${MAX_ABOUT_LINES}];
 uniform vec4 uLine[${MAX_LINES}];
 uniform vec2 uSize, uTexel;
 uniform float uH, uR, uWrite, uDry;
@@ -168,8 +170,14 @@ void main(){
 
   // ---- the About letter, until the wind takes it
   float sandK = 0.;
-  vec2 ab = texture2D(uAbout, vUv).rg;
-  if (ab.r + ab.g > 0.003) {
+  int ai = int(floor(texture2D(uAIdx, vUv).r * 255. + 0.5)) - 1;
+  if (ai >= 0) {
+    vec4 L = uALine[ai];
+    float s = clamp((vUv.x - L.x) / max(L.y - L.x, 1e-5), 0., 1.);
+    float t = mix(L.z, L.w, s);
+    float rev = clamp((uAWrite - t) / 0.0007, 0., 1.);
+    float dens = 0.84 + 0.16 * vn(vL.xy * 90.);
+    vec2 ab = texture2D(uAbout, vUv).rg * rev * dens;
     float e = thrAt(vL.xy) - uD * (1. + LIFE);
     float crumb = smoothstep(0., 0.035, e);
     float grain = h21(floor(vUv * vec2(${TW.toFixed(1)}, ${TH.toFixed(1)}) / 2.));
@@ -177,6 +185,7 @@ void main(){
     inkA = max(inkA, ab.r * keep);
     redA = max(redA, ab.g * keep);
     sandK = (1. - crumb) * keep;
+    wet = max(wet, smoothstep(uADry - 0.0004, uADry + 0.003, t) * rev * keep);
   }
 
   // ---- hover flourish under an item

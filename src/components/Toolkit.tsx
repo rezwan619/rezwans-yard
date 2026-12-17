@@ -105,7 +105,7 @@ export default function Toolkit() {
       ref={ref}
       id="toolkit"
       aria-labelledby="about-title"
-      className={`relative bg-black ${gl ? (reduced ? 'h-[240svh]' : 'h-[480svh]') : ''}`}
+      className={`relative bg-black ${gl ? (reduced ? 'h-[240svh]' : 'h-[560svh]') : ''}`}
     >
       {gl ? (
         <div className="sticky top-0 h-[100svh] min-h-[640px] w-full overflow-hidden">

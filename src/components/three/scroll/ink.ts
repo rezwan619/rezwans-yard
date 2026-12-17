@@ -21,8 +21,9 @@ export const MAX_LINES = 40
 export const F_TITLE = '"Pinyon Script"'
 export const F_BODY = '"IM Fell English"'
 export const F_CAPS = '"IM Fell English SC"'
+export const F_SIG = '"Mrs Saint Delafield"'
 
-export type LineKind = 'title' | 'sub' | 'divider' | 'heading' | 'item'
+export type LineKind = 'title' | 'sub' | 'divider' | 'heading' | 'item' | 'eyebrow' | 'head' | 'body' | 'sig' | 'swash'
 
 export interface InkLine {
   kind: LineKind
@@ -63,6 +64,7 @@ export async function loadInkFonts() {
     document.fonts.load(`44px ${F_BODY}`, 'Figma'),
     document.fonts.load(`italic 44px ${F_BODY}`, 'What'),
     document.fonts.load(`50px ${F_CAPS}`, 'Product'),
+    document.fonts.load(`150px ${F_SIG}`, 'Rezwan'),
   ])
 }
 
@@ -100,10 +102,41 @@ export function drawDivider(ctx: CanvasRenderingContext2D, cx: number, cy: numbe
   }
 }
 
-export function buildInkLayout(): InkLayout {
-  const meas = document.createElement('canvas').getContext('2d')!
-  const lines: InkLine[] = []
+/** A tapered flourish under a signature: thin, swelling, thin, ending in a small hook. */
+export function drawSwash(ctx: CanvasRenderingContext2D, x: number, y: number, w: number) {
+  ctx.fillStyle = '#fff'
+  const N = 90
+  const pt = (k: number) => {
+    const px = x + w * k
+    const py = y - Math.sin(k * Math.PI) * 18 + k * k * 10 - Math.pow(Math.max(0, k - 0.86) / 0.14, 2) * 30
+    return [px, py]
+  }
+  const width = (k: number) => 0.6 + 6.5 * Math.pow(Math.sin(Math.PI * Math.min(1, k * 1.08)), 1.4)
+  const up: number[][] = []
+  const dn: number[][] = []
+  for (let i = 0; i <= N; i++) {
+    const k = i / N
+    const [ax, ay] = pt(k)
+    const [bx, by] = pt(Math.min(1, k + 0.002))
+    const len = Math.hypot(bx - ax, by - ay) || 1
+    const nx = -(by - ay) / len
+    const ny = (bx - ax) / len
+    // a broad nib: strokes swell where they run sideways
+    const h = width(k) * (0.55 + 0.45 * Math.abs(nx === 0 ? 1 : ny))
+    up.push([ax + nx * h, ay + ny * h])
+    dn.push([ax - nx * h, ay - ny * h])
+  }
+  ctx.beginPath()
+  ctx.moveTo(up[0][0], up[0][1])
+  for (const q of up) ctx.lineTo(q[0], q[1])
+  for (let i = dn.length - 1; i >= 0; i--) ctx.lineTo(dn[i][0], dn[i][1])
+  ctx.closePath()
+  ctx.fill()
+}
 
+/** Makes ink lines that share one measuring context. */
+export function lineMaker(lines: InkLine[]) {
+  const meas = document.createElement('canvas').getContext('2d')!
   const make = (
     kind: LineKind,
     text: string,
@@ -118,7 +151,7 @@ export function buildInkLayout(): InkLayout {
     const font = `${italic ? 'italic ' : ''}${size}px ${family}`
     meas.font = font
     const m = meas.measureText(text)
-    const w = kind === 'divider' ? 600 : m.width
+    const w = kind === 'divider' ? 600 : kind === 'swash' ? size : m.width
     const ascent = m.fontBoundingBoxAscent || size * 0.9
     const descent = m.fontBoundingBoxDescent || size * 0.3
     const l: InkLine = {
@@ -145,6 +178,12 @@ export function buildInkLayout(): InkLayout {
     lines.push(l)
     return l
   }
+  return { make, meas }
+}
+
+export function buildInkLayout(): InkLayout {
+  const lines: InkLine[] = []
+  const { make, meas } = lineMaker(lines)
 
   // Vertical rhythm, centred in the part of the sheet that is visible when open.
   const visHalf = (H_OPEN / 2 - R_OPEN) * PX
@@ -184,7 +223,13 @@ export function buildInkLayout(): InkLayout {
   y = row2Head + 82 + ITEM * 5
   const noteBase = y + 92
 
-  // Render each line on its own small canvas and merge into the big buffers.
+  const { ink, idx } = renderLines(lines)
+  timeLines(lines)
+  return { ink, idx, lines, noteBase }
+}
+
+/** Renders each line on its own small canvas and merges it into the big ink and index buffers. */
+export function renderLines(lines: InkLine[]) {
   const ink = new Uint8Array(TW * TH * 2)
   const idx = new Uint8Array(TW * TH)
   const idxA = new Uint8Array(TW * TH)
@@ -192,11 +237,13 @@ export function buildInkLayout(): InkLayout {
   const sc = scratch.getContext('2d', { willReadFrequently: true })!
 
   lines.forEach((l, li) => {
-    const padX = l.kind === 'title' ? l.size * 0.6 : l.kind === 'divider' ? 20 : l.size * 0.3
+    const script = l.kind === 'title' || l.kind === 'sig'
+    const padX = script ? l.size * 0.6 : l.kind === 'divider' || l.kind === 'swash' ? 20 : l.size * 0.3
     const bx0 = Math.max(0, Math.floor(l.x - padX))
     const bx1 = Math.min(TW, Math.ceil(l.x + l.w + padX))
-    const by0 = Math.max(0, Math.floor(l.base - (l.kind === 'title' ? l.size * 1.25 : l.kind === 'divider' ? 40 : l.size * 1.15)))
-    const by1 = Math.min(TH, Math.ceil(l.base + (l.kind === 'title' ? l.size * 0.75 : l.kind === 'divider' ? 40 : l.size * 0.6)))
+    const flat = l.kind === 'divider' || l.kind === 'swash'
+    const by0 = Math.max(0, Math.floor(l.base - (script ? l.size * 1.25 : flat ? 60 : l.size * 1.15)))
+    const by1 = Math.min(TH, Math.ceil(l.base + (script ? l.size * 0.9 : flat ? 40 : l.size * 0.6)))
     const bw = bx1 - bx0
     const bh = by1 - by0
     scratch.width = bw
@@ -204,6 +251,8 @@ export function buildInkLayout(): InkLayout {
     sc.clearRect(0, 0, bw, bh)
     if (l.kind === 'divider') {
       drawDivider(sc, l.x + l.w / 2 - bx0, l.base - by0)
+    } else if (l.kind === 'swash') {
+      drawSwash(sc, l.x - bx0, l.base - by0, l.w)
     } else {
       sc.font = l.font
       sc.fillStyle = '#fff'
@@ -242,11 +291,26 @@ export function buildInkLayout(): InkLayout {
     l.top = top
     l.bot = bot
   })
+  return { ink: ink as Uint8Array<ArrayBuffer>, idx: idx as Uint8Array<ArrayBuffer> }
+}
 
-  // Timing: each line costs its width (slower for big script), plus travel.
+const COST: Record<LineKind, number> = {
+  title: 1.6,
+  heading: 1.1,
+  divider: 0.7,
+  sub: 0.8,
+  item: 1,
+  eyebrow: 1,
+  head: 1.1,
+  body: 0.85,
+  sig: 2.2,
+  swash: 0.45,
+}
+
+/** Timing: each line costs its width (slower for big script), plus travel between lines. */
+export function timeLines(lines: InkLine[]) {
   const LEAD = 340
-  const cost = (l: InkLine) =>
-    l.w * (l.kind === 'title' ? 1.6 : l.kind === 'heading' ? 1.1 : l.kind === 'divider' ? 0.7 : l.kind === 'sub' ? 0.8 : 1)
+  const cost = (l: InkLine) => l.w * COST[l.kind]
   let t = LEAD
   lines.forEach((l, i) => {
     if (i > 0) {
@@ -261,15 +325,13 @@ export function buildInkLayout(): InkLayout {
     l.t0 /= t
     l.t1 /= t
   }
-
-  return { ink, idx, lines, noteBase }
 }
 
 const lerp = (a: number, b: number, k: number) => a + (b - a) * k
 const ease = (k: number) => (k < 0.5 ? 4 * k * k * k : 1 - Math.pow(-2 * k + 2, 3) / 2)
 
 /** Where the quill should touch for write progress W (0..1), in sheet-local units. */
-export function quillTip(L: InkLayout, W: number, out: { x: number; y: number; z: number }) {
+export function quillTip(L: { lines: InkLine[] }, W: number, out: { x: number; y: number; z: number }) {
   const lines = L.lines
   const first = lines[0]
   if (W <= first.t0) {

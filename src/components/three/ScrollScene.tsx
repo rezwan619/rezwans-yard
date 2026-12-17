@@ -9,7 +9,7 @@ import {
 } from './scroll/ink'
 import { QUILL_LEN, bakeParchment, parchmentTarget, buildQuill, buildSeal, capAssets, rollGeometry } from './scroll/assets'
 import { dustFragment, dustVertex, paperFragment, paperVertex, sandFragment, sandVertex } from './scroll/shaders'
-import { buildAboutLayout, type AboutLayout } from './scroll/about'
+import { MAX_ABOUT_LINES, buildAboutLayout, type AboutLayout } from './scroll/about'
 
 type Ptr = { x: number; y: number; inside: boolean }
 
@@ -21,12 +21,14 @@ const range = (p: number, a: number, b: number) => clamp01((p - a) / (b - a))
 // Scroll timeline (fraction of the pinned section).
 // Seal breaks, scroll opens on the About letter, wind blows the letter away as sand,
 // then the quill writes the toolkit.
-const CRACK = [0.02, 0.06] as const
-const OPEN = [0.065, 0.2] as const
-const FALL = [0.065, 0.25] as const
-const BLOW_AT = 0.42 // past this point a gust blows the letter away (back above it, it returns)
-const WRITE = [0.5, 0.93] as const
-const WRITE_MAX_RATE = 1 / 6 // the quill writes everything in 6 s at most
+const CRACK = [0.02, 0.05] as const
+const OPEN = [0.055, 0.16] as const
+const FALL = [0.055, 0.2] as const
+const AWRITE = [0.16, 0.4] as const // the quill writes the letter
+const BLOW_AT = 0.48 // past this point a gust blows the letter away (back above it, it returns)
+const WRITE = [0.54, 0.93] as const // the quill writes the toolkit
+const WRITE_MAX_RATE = 1 / 6 // the quill writes the toolkit in 6 s at most
+const AWRITE_MAX_RATE = 1 / 8 // and the letter in 8 s at most
 const BLOW_TIME = 2.6 // seconds for one full gust
 
 // Rolled-paper radius for a given opening (paper length left on each roll).
@@ -136,13 +138,19 @@ function Scene({ layout, about, progress, ptr, hover, overlay, reduced }: SceneP
     ab.magFilter = THREE.LinearFilter
     ab.anisotropy = 8
     ab.needsUpdate = true
-    return { ink, idx, note, nc, ab }
+    const aIdx = new THREE.DataTexture(about.idx, TW, TH, THREE.RedFormat, THREE.UnsignedByteType)
+    aIdx.minFilter = THREE.NearestFilter
+    aIdx.magFilter = THREE.NearestFilter
+    aIdx.needsUpdate = true
+    return { ink, idx, note, nc, ab, aIdx }
   }, [layout, about])
 
   const aboutBox = useMemo(() => new THREE.Vector4(...about.box), [about])
   const paperMat = useMemo(() => {
     const lines = Array.from({ length: MAX_LINES }, () => new THREE.Vector4(0, 0, 2, 2))
     layout.lines.forEach((l, i) => lines[i].set(l.x / TW, (l.x + l.w) / TW, l.t0, l.t1))
+    const aLines = Array.from({ length: MAX_ABOUT_LINES }, () => new THREE.Vector4(0, 0, 2, 2))
+    about.lines.forEach((l, i) => aLines[i].set(l.x / TW, (l.x + l.w) / TW, l.t0, l.t1))
     const nx = NOTE_W / 2 / PX
     const ny0 = PH / 2 - (layout.noteBase + (NOTE_H - NOTE_BASE)) / PX
     const ny1 = PH / 2 - (layout.noteBase - NOTE_BASE) / PX
@@ -178,6 +186,10 @@ function Scene({ layout, about, progress, ptr, hover, overlay, reduced }: SceneP
         uNoteS: { value: new THREE.Vector2() },
         uTextBox: { value: textBox(layout, about) },
         uAbout: { value: tex.ab },
+        uAIdx: { value: tex.aIdx },
+        uALine: { value: aLines },
+        uAWrite: { value: 0 },
+        uADry: { value: 0 },
         uAboutBox: { value: aboutBox },
         uD: { value: 0 },
         uTkFade: { value: 1 },
@@ -246,6 +258,7 @@ function Scene({ layout, about, progress, ptr, hover, overlay, reduced }: SceneP
       dust.g.dispose()
       dust.m.dispose()
       tex.ab.dispose()
+      tex.aIdx.dispose()
       sand.g.dispose()
       sand.m.dispose()
     }
@@ -260,6 +273,9 @@ function Scene({ layout, about, progress, ptr, hover, overlay, reduced }: SceneP
     tkFade: 1,
     wind: 0,
     hist: [] as [number, number][],
+    aW: 0,
+    aHist: [] as [number, number][],
+    lastAW: 0,
     lastW: 0,
     idle: 0,
     tip: new THREE.Vector3(PW * 0.8, 2.2, 2.6),
@@ -321,9 +337,20 @@ function Scene({ layout, about, progress, ptr, hover, overlay, reduced }: SceneP
     const fall = range(sp, FALL[0], FALL[1])
     const wTarget = range(sp, WRITE[0], WRITE[1])
 
+    // The letter: written once by the quill, never un-written.
+    const aTarget = open > 0.97 ? range(sp, AWRITE[0], AWRITE[1]) : 0
+    if (reduced) s.aW = open > 0.97 ? 1 : 0
+    else if (aTarget > s.aW) s.aW = Math.min(aTarget, s.aW + dt * AWRITE_MAX_RATE)
+    const aW = s.aW
+    s.aHist.push([t, aW])
+    while (s.aHist.length > 2 && s.aHist[1][0] < t - 1.2) s.aHist.shift()
+    u.uAWrite.value = aW
+    u.uADry.value = reduced ? 1 : s.aHist[0][0] <= t - 1.2 ? s.aHist[0][1] : 0
+
     // The wind: follows the scroll both ways, but never faster than a real gust.
     // A small dead zone around the trigger so a tiny scroll does not flip it back and forth.
-    if (p > BLOW_AT + 0.01) s.gust = 1
+    // The wind comes only once the letter is finished and its ink has had a moment.
+    if (p > BLOW_AT + 0.01 && aW >= 1 && u.uADry.value >= 1) s.gust = 1
     else if (p < BLOW_AT - 0.01) s.gust = 0
     const dGoal = s.gust
     const rate = (reduced ? 3 : 1 / BLOW_TIME) * dt
@@ -469,7 +496,7 @@ function Scene({ layout, about, progress, ptr, hover, overlay, reduced }: SceneP
 
     // ---- hover: flourish + margin note (after the writing is done)
     const live = W >= 1 && open > 0.98 && s.D >= 0.999
-    if (overlay.current) overlay.current.dataset.phase = live ? 'toolkit' : open > 0.98 && s.D < 0.02 ? 'about' : ''
+    if (overlay.current) overlay.current.dataset.phase = live ? 'toolkit' : aW >= 1 && s.D < 0.02 ? 'about' : ''
     const hv = s.hov
     const want = live ? hover.current : -1
     if (want >= 0 && want !== hv.i) {
@@ -504,10 +531,22 @@ function Scene({ layout, about, progress, ptr, hover, overlay, reduced }: SceneP
     const tip = s.tipT
     let snap = false
     let lift = 0
-    if (open < 0.97 || s.D < 0.999) {
+    if (open < 0.97 || (aW >= 1 && (s.gust > 0 || s.D > 0) && s.D < 0.999)) {
+      // away while the scroll opens and while the wind blows
       tip.x = PW * 0.8
       tip.y = 2.3
       tip.z = 2.8
+    } else if (aW < 1) {
+      quillTip(about, aW, tip)
+      snap = true
+      if (Math.abs(aW - s.lastAW) < 1e-6) s.idle += dt
+      else s.idle = 0
+      lift = s.idle > 0.25 ? 0.07 : 0
+    } else if (s.D < 0.999) {
+      // the letter is signed: the quill rests in the margin
+      tip.x = PW / 2 - 0.6
+      tip.y = -1.75
+      tip.z = 0.28 + Math.sin(t * 0.8) * 0.02
     } else if (W < 1) {
       quillTip(layout, W, tip)
       snap = true
@@ -527,6 +566,7 @@ function Scene({ layout, about, progress, ptr, hover, overlay, reduced }: SceneP
       tip.z = 0.28 + Math.sin(t * 0.8) * 0.02
     }
     s.lastW = W
+    s.lastAW = aW
     s.lift += (lift - s.lift) * (1 - Math.exp(-dt * 6))
     const target = tmp.v2.set(tip.x, tip.y, tip.z + s.lift)
     if (snap && s.tip.distanceTo(target) < 0.35) s.tip.copy(target)
@@ -639,24 +679,26 @@ function Overlay({
       className="ink-overlay absolute left-0 top-0"
       style={{ width: TW, height: TH, transformOrigin: '0 0', visibility: 'hidden' }}
     >
-      {about.runs.map((r, i) => (
-        <span
-          key={`a${i}`}
-          className="ab"
-          style={{
-            position: 'absolute',
-            left: r.x,
-            top: r.base - r.ascent,
-            fontFamily: r.family,
-            fontStyle: r.italic ? 'italic' : 'normal',
-            fontSize: r.size,
-            lineHeight: `${r.ascent + r.descent}px`,
-            whiteSpace: 'nowrap',
-          }}
-        >
-          {r.text}
-        </span>
-      ))}
+      {about.lines.map((r, i) =>
+        r.kind === 'divider' || r.kind === 'swash' ? null : (
+          <span
+            key={`a${i}`}
+            className="ab"
+            style={{
+              position: 'absolute',
+              left: r.x,
+              top: r.base - r.ascent,
+              fontFamily: r.family,
+              fontStyle: r.italic ? 'italic' : 'normal',
+              fontSize: r.size,
+              lineHeight: `${r.ascent + r.descent}px`,
+              whiteSpace: 'nowrap',
+            }}
+          >
+            {r.text}
+          </span>
+        ),
+      )}
       {layout.lines.map((l, i) =>
         l.kind === 'divider' ? null : (
           <span
