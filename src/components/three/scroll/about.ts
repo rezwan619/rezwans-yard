@@ -2,7 +2,7 @@
 // picks the sand grains that will blow away from its strokes.
 
 import { ABOUT_BODY, ABOUT_EYEBROW, ABOUT_HEADLINE, ABOUT_SIGNATURE } from '../../../data/about'
-import { F_BODY, F_CAPS, F_READ, F_SIG, TH, TW, lineMaker, renderLines, timeLines, toLocal, type InkLine } from './ink'
+import { F_BODY, F_CAPS, F_SIG, TH, TW, lineMaker, renderLines, timeLines, toLocal, type InkLine } from './ink'
 
 export interface AboutLayout {
   ink: Uint8Array<ArrayBuffer> // RG: dark ink, red ink
@@ -73,17 +73,17 @@ export function buildAboutLayout(): AboutLayout {
 
   const HEAD = 90
   const HEAD_LH = 108
-  const BODY = 58
-  const BODY_LH = 84
+  const BODY = 56
+  const BODY_LH = 82
   const EYEBROW = 56
   const SIG = 220
   const headLines = wrap(ABOUT_HEADLINE.map((h) => ({ text: h.text, italic: !!h.em, red: !!h.em })), HEAD, 1900)
   // Balanced paragraph: the narrowest width that keeps the same number of lines,
   // so the last line is never a lonely word or two.
   const bodyPart = [{ text: ABOUT_BODY, italic: false, red: false }]
-  let bodyLines = wrap(bodyPart, BODY, 2080, F_READ)
+  let bodyLines = wrap(bodyPart, BODY, 2080)
   for (let w = 2060; w > 1500; w -= 20) {
-    const tryLines = wrap(bodyPart, BODY, w, F_READ)
+    const tryLines = wrap(bodyPart, BODY, w)
     if (tryLines.length > bodyLines.length) break
     bodyLines = tryLines
   }
@@ -110,7 +110,7 @@ export function buildAboutLayout(): AboutLayout {
   let bodyRight = 0
   for (const l of bodyLines) {
     y += BODY_LH * 0.8
-    const lw = placeLine('body', l, y, BODY, F_READ)
+    const lw = placeLine('body', l, y, BODY)
     minX = Math.min(minX, (TW - lw) / 2)
     maxX = Math.max(maxX, (TW + lw) / 2)
     bodyRight = Math.max(bodyRight, (TW + lw) / 2)

@@ -22,7 +22,6 @@ export const F_TITLE = '"Pinyon Script"'
 export const F_BODY = '"IM Fell English"'
 export const F_CAPS = '"IM Fell English SC"'
 export const F_SIG = '"Mrs Saint Delafield"'
-export const F_READ = '"EB Garamond"' // long paragraphs: a clean book face that stays readable
 
 export type LineKind = 'title' | 'sub' | 'divider' | 'heading' | 'item' | 'eyebrow' | 'head' | 'body' | 'sig' | 'swash'
 
@@ -66,7 +65,6 @@ export async function loadInkFonts() {
     document.fonts.load(`italic 44px ${F_BODY}`, 'What'),
     document.fonts.load(`50px ${F_CAPS}`, 'Product'),
     document.fonts.load(`150px ${F_SIG}`, 'Rezwan'),
-    document.fonts.load(`52px ${F_READ}`, 'For nearly'),
   ])
 }
 
