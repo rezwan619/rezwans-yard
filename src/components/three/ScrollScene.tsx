@@ -4,7 +4,7 @@ import type { MotionValue } from 'framer-motion'
 import { useEffect, useMemo, useRef, useState, type MutableRefObject, type RefObject } from 'react'
 import * as THREE from 'three'
 import {
-  H_OPEN, MAX_LINES, PH, PW, PX, R_CLOSED, TH, TW,
+  H_OPEN, MAX_LINES, PH, PW, PX, R_CLOSED, RH, RW, TH, TW,
   buildInkLayout, loadInkFonts, quillTip, toLocal, type InkLayout,
 } from './scroll/ink'
 import { QUILL_LEN, bakeParchment, parchmentTarget, buildQuill, buildSeal, capAssets, rollGeometry } from './scroll/assets'
@@ -117,13 +117,13 @@ function Scene({ layout, about, progress, ptr, hover, overlay, reduced }: SceneP
   const quill = useMemo(() => buildQuill(), [])
 
   const tex = useMemo(() => {
-    const ink = new THREE.DataTexture(layout.ink, TW, TH, THREE.RGFormat, THREE.UnsignedByteType)
+    const ink = new THREE.DataTexture(layout.ink, RW, RH, THREE.RGFormat, THREE.UnsignedByteType)
     ink.generateMipmaps = true
     ink.minFilter = THREE.LinearMipmapLinearFilter
     ink.magFilter = THREE.LinearFilter
     ink.anisotropy = 8
     ink.needsUpdate = true
-    const idx = new THREE.DataTexture(layout.idx, TW, TH, THREE.RedFormat, THREE.UnsignedByteType)
+    const idx = new THREE.DataTexture(layout.idx, RW, RH, THREE.RedFormat, THREE.UnsignedByteType)
     idx.minFilter = THREE.NearestFilter
     idx.magFilter = THREE.NearestFilter
     idx.needsUpdate = true
@@ -132,13 +132,13 @@ function Scene({ layout, about, progress, ptr, hover, overlay, reduced }: SceneP
     nc.height = NOTE_H
     const note = new THREE.CanvasTexture(nc)
     note.anisotropy = 4
-    const ab = new THREE.DataTexture(about.ink, TW, TH, THREE.RGFormat, THREE.UnsignedByteType)
+    const ab = new THREE.DataTexture(about.ink, RW, RH, THREE.RGFormat, THREE.UnsignedByteType)
     ab.generateMipmaps = true
     ab.minFilter = THREE.LinearMipmapLinearFilter
     ab.magFilter = THREE.LinearFilter
     ab.anisotropy = 8
     ab.needsUpdate = true
-    const aIdx = new THREE.DataTexture(about.idx, TW, TH, THREE.RedFormat, THREE.UnsignedByteType)
+    const aIdx = new THREE.DataTexture(about.idx, RW, RH, THREE.RedFormat, THREE.UnsignedByteType)
     aIdx.minFilter = THREE.NearestFilter
     aIdx.magFilter = THREE.NearestFilter
     aIdx.needsUpdate = true

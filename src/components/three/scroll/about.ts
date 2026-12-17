@@ -2,7 +2,7 @@
 // picks the sand grains that will blow away from its strokes.
 
 import { ABOUT_BODY, ABOUT_EYEBROW, ABOUT_HEADLINE, ABOUT_SIGNATURE } from '../../../data/about'
-import { F_BODY, F_CAPS, F_SIG, TH, TW, lineMaker, renderLines, timeLines, toLocal, type InkLine } from './ink'
+import { F_BODY, F_CAPS, F_SIG, RH, RW, SS, TH, TW, lineMaker, renderLines, timeLines, toLocal, type InkLine } from './ink'
 
 export interface AboutLayout {
   ink: Uint8Array<ArrayBuffer> // RG: dark ink, red ink
@@ -130,13 +130,13 @@ export function buildAboutLayout(): AboutLayout {
 
   // Sand grains sit on the ink strokes (textures start at the bottom row).
   const cand: number[] = []
-  for (let i = 0; i < TW * TH; i++) if (ink[i * 2] > 120 || ink[i * 2 + 1] > 120) cand.push(i)
+  for (let i = 0; i < RW * RH; i++) if (ink[i * 2] > 120 || ink[i * 2 + 1] > 120) cand.push(i)
   const grains = new Float32Array(GRAINS * 3)
   const seeds = new Float32Array(GRAINS * 3)
   for (let g = 0; g < GRAINS; g++) {
     const k = cand[(Math.random() * cand.length) | 0]
-    const cy = TH - 1 - Math.floor(k / TW) + Math.random()
-    const cx = (k % TW) + Math.random()
+    const cy = (RH - 1 - Math.floor(k / RW) + Math.random()) / SS
+    const cx = ((k % RW) + Math.random()) / SS
     const [lx, ly] = toLocal(cx, cy)
     grains.set([lx, ly, 0], g * 3)
     seeds.set([Math.random(), Math.random(), Math.random() < 0.38 ? 1 : 0], g * 3)

@@ -15,6 +15,11 @@ export const R_OPEN = 0.22
 export const TW = 2560
 export const TH = Math.round((TW * PH) / PW)
 export const PX = TW / PW // canvas px per world unit
+// The layout is measured in canvas px, but the ink is drawn 1.6x finer so the letters
+// stay smooth on large, high-density screens.
+export const SS = 1.6
+export const RW = Math.round(TW * SS)
+export const RH = Math.round(TH * SS)
 
 export const MAX_LINES = 40
 
@@ -230,63 +235,68 @@ export function buildInkLayout(): InkLayout {
 
 /** Renders each line on its own small canvas and merges it into the big ink and index buffers. */
 export function renderLines(lines: InkLine[]) {
-  const ink = new Uint8Array(TW * TH * 2)
-  const idx = new Uint8Array(TW * TH)
-  const idxA = new Uint8Array(TW * TH)
+  const ink = new Uint8Array(RW * RH * 2)
+  const idx = new Uint8Array(RW * RH)
+  const idxA = new Uint8Array(RW * RH)
   const scratch = document.createElement('canvas')
   const sc = scratch.getContext('2d', { willReadFrequently: true })!
+  const step = 4 // quill path sampling, in layout px
 
   lines.forEach((l, li) => {
     const script = l.kind === 'title' || l.kind === 'sig'
-    const padX = script ? l.size * 0.6 : l.kind === 'divider' || l.kind === 'swash' ? 20 : l.size * 0.3
-    const bx0 = Math.max(0, Math.floor(l.x - padX))
-    const bx1 = Math.min(TW, Math.ceil(l.x + l.w + padX))
     const flat = l.kind === 'divider' || l.kind === 'swash'
-    const by0 = Math.max(0, Math.floor(l.base - (script ? l.size * 1.25 : flat ? 60 : l.size * 1.15)))
-    const by1 = Math.min(TH, Math.ceil(l.base + (script ? l.size * 0.9 : flat ? 40 : l.size * 0.6)))
+    const padX = script ? l.size * 0.6 : flat ? 20 : l.size * 0.3
+    // bounds in render px
+    const bx0 = Math.max(0, Math.floor((l.x - padX) * SS))
+    const bx1 = Math.min(RW, Math.ceil((l.x + l.w + padX) * SS))
+    const by0 = Math.max(0, Math.floor((l.base - (script ? l.size * 1.25 : flat ? 60 : l.size * 1.15)) * SS))
+    const by1 = Math.min(RH, Math.ceil((l.base + (script ? l.size * 0.9 : flat ? 40 : l.size * 0.6)) * SS))
     const bw = bx1 - bx0
     const bh = by1 - by0
     scratch.width = bw
     scratch.height = bh
-    sc.clearRect(0, 0, bw, bh)
+    // draw in layout px, scaled up into this patch
+    sc.setTransform(SS, 0, 0, SS, -bx0, -by0)
     if (l.kind === 'divider') {
-      drawDivider(sc, l.x + l.w / 2 - bx0, l.base - by0)
+      drawDivider(sc, l.x + l.w / 2, l.base)
     } else if (l.kind === 'swash') {
-      drawSwash(sc, l.x - bx0, l.base - by0, l.w)
+      drawSwash(sc, l.x, l.base, l.w)
     } else {
       sc.font = l.font
       sc.fillStyle = '#fff'
       sc.textBaseline = 'alphabetic'
-      sc.fillText(l.text, l.x - bx0, l.base - by0)
+      sc.fillText(l.text, l.x, l.base)
     }
+    sc.setTransform(1, 0, 0, 1, 0, 0)
     const data = sc.getImageData(0, 0, bw, bh).data
     const ch = l.red ? 1 : 0
 
-    const step = 4
-    const cols = Math.ceil(bw / step)
+    const lx0 = bx0 / SS
+    const cols = Math.ceil(bw / SS / step) + 1
     const top = new Float32Array(cols).fill(NaN)
     const bot = new Float32Array(cols).fill(NaN)
 
     for (let r = 0; r < bh; r++) {
       const gy = by0 + r
-      const fy = TH - 1 - gy // textures start at the bottom row
+      const fy = RH - 1 - gy // textures start at the bottom row
+      const ly = gy / SS
       for (let c = 0; c < bw; c++) {
         const a = data[(r * bw + c) * 4 + 3]
         if (!a) continue
-        const gi = fy * TW + bx0 + c
+        const gi = fy * RW + bx0 + c
         if (a > ink[gi * 2 + ch]) ink[gi * 2 + ch] = a
         if (a > idxA[gi]) {
           idxA[gi] = a
           idx[gi] = li + 1
         }
         if (a > 110) {
-          const k = (c / step) | 0
-          if (Number.isNaN(top[k]) || gy < top[k]) top[k] = gy
-          if (Number.isNaN(bot[k]) || gy > bot[k]) bot[k] = gy
+          const k = (c / SS / step) | 0
+          if (Number.isNaN(top[k]) || ly < top[k]) top[k] = ly
+          if (Number.isNaN(bot[k]) || ly > bot[k]) bot[k] = ly
         }
       }
     }
-    l.bx0 = bx0
+    l.bx0 = lx0
     l.step = step
     l.top = top
     l.bot = bot

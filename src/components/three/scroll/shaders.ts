@@ -160,7 +160,7 @@ void main(){
     float t = mix(L.z, L.w, s);
     float rev = clamp((uWrite - t) / 0.0007, 0., 1.);
     vec2 ik = texture2D(uInk, vUv).rg;
-    float dens = 0.84 + 0.16 * vn(vL.xy * 90.);
+    float dens = 0.93 + 0.07 * vn(vL.xy * 40.);
     inkA = ik.r * rev * dens;
     redA = ik.g * rev * dens;
     wet = smoothstep(uDry - 0.0004, uDry + 0.003, t) * rev;
@@ -176,7 +176,7 @@ void main(){
     float s = clamp((vUv.x - L.x) / max(L.y - L.x, 1e-5), 0., 1.);
     float t = mix(L.z, L.w, s);
     float rev = clamp((uAWrite - t) / 0.0007, 0., 1.);
-    float dens = 0.84 + 0.16 * vn(vL.xy * 90.);
+    float dens = 0.93 + 0.07 * vn(vL.xy * 40.);
     vec2 ab = texture2D(uAbout, vUv).rg * rev * dens;
     float e = thrAt(vL.xy) - uD * (1. + LIFE);
     float crumb = smoothstep(0., 0.035, e);
