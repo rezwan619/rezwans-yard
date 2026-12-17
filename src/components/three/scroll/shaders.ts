@@ -159,7 +159,7 @@ void main(){
     float s = clamp((vUv.x - L.x) / max(L.y - L.x, 1e-5), 0., 1.);
     float t = mix(L.z, L.w, s);
     float rev = clamp((uWrite - t) / 0.0007, 0., 1.);
-    vec2 ik = texture2D(uInk, vUv).rg;
+    vec2 ik = texture2D(uInk, vUv, -0.5).rg;
     float dens = 0.93 + 0.07 * vn(vL.xy * 40.);
     inkA = ik.r * rev * dens;
     redA = ik.g * rev * dens;
@@ -177,8 +177,8 @@ void main(){
     float t = mix(L.z, L.w, s);
     float rev = clamp((uAWrite - t) / 0.0007, 0., 1.);
     float dens = 0.93 + 0.07 * vn(vL.xy * 40.);
-    vec2 ab = texture2D(uAbout, vUv).rg * rev * dens;
-    float e = thrAt(vL.xy) - uD * (1. + LIFE);
+    vec2 ab = texture2D(uAbout, vUv, -0.5).rg * rev * dens;
+    float e = thrAt(vL.xy) + 0.06 - uD * (1.06 + LIFE);
     float crumb = smoothstep(0., 0.035, e);
     float grain = h21(floor(vUv * vec2(${TW.toFixed(1)}, ${TH.toFixed(1)}) / 2.));
     float keep = smoothstep(0., 0.003, e) * step(grain, crumb * 1.02 - 0.01);
@@ -303,7 +303,7 @@ ${NOISE}
 ${DISSOLVE}
 void main(){
   vec2 home = position.xy;
-  float a = (uD * (1. + LIFE) - thrAt(home)) / LIFE;
+  float a = (uD * (1.06 + LIFE) - thrAt(home) - 0.06) / LIFE;
   if (a <= 0. || a >= 1.) { gl_Position = vec4(2., 2., 2., 1.); gl_PointSize = 0.; return; }
   float dust = aSeed.z;
   float tt = a * mix(1.0, 1.6, dust);

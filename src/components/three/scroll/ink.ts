@@ -27,6 +27,9 @@ export const F_TITLE = '"Pinyon Script"'
 export const F_BODY = '"IM Fell English"'
 export const F_CAPS = '"IM Fell English SC"'
 export const F_SIG = '"Mrs Saint Delafield"'
+// Long paragraphs: Caslon is a classic 18th-century book face with sturdy strokes,
+// so it keeps the antique feel but reads cleanly (IM Fell is deliberately rough).
+export const F_READ = '"Libre Caslon Text"'
 
 export type LineKind = 'title' | 'sub' | 'divider' | 'heading' | 'item' | 'eyebrow' | 'head' | 'body' | 'sig' | 'swash'
 
@@ -70,6 +73,7 @@ export async function loadInkFonts() {
     document.fonts.load(`italic 44px ${F_BODY}`, 'What'),
     document.fonts.load(`50px ${F_CAPS}`, 'Product'),
     document.fonts.load(`150px ${F_SIG}`, 'Rezwan'),
+    document.fonts.load(`48px ${F_READ}`, 'For nearly'),
   ])
 }
 
@@ -241,6 +245,7 @@ export function renderLines(lines: InkLine[]) {
   const scratch = document.createElement('canvas')
   const sc = scratch.getContext('2d', { willReadFrequently: true })!
   const step = 4 // quill path sampling, in layout px
+  let ux0 = RW, ux1 = 0, uy0 = RH, uy1 = 0
 
   lines.forEach((l, li) => {
     const script = l.kind === 'title' || l.kind === 'sig'
@@ -253,6 +258,10 @@ export function renderLines(lines: InkLine[]) {
     const by1 = Math.min(RH, Math.ceil((l.base + (script ? l.size * 0.9 : flat ? 40 : l.size * 0.6)) * SS))
     const bw = bx1 - bx0
     const bh = by1 - by0
+    ux0 = Math.min(ux0, bx0)
+    ux1 = Math.max(ux1, bx1)
+    uy0 = Math.min(uy0, by0)
+    uy1 = Math.max(uy1, by1)
     scratch.width = bw
     scratch.height = bh
     // draw in layout px, scaled up into this patch
@@ -301,7 +310,27 @@ export function renderLines(lines: InkLine[]) {
     l.top = top
     l.bot = bot
   })
+  // Grow each line's index a few texels past its ink. The shader reads the index with a
+  // sharp (nearest) lookup but the ink with a smooth one; without this margin, thin
+  // strokes (the bar of an "e", the top of an "f") land on empty index texels and vanish.
+  dilateIndex(idx, Math.max(1, ux0), Math.min(RW - 1, ux1), RH - Math.min(RH - 1, uy1), RH - Math.max(1, uy0), 4)
   return { ink: ink as Uint8Array<ArrayBuffer>, idx: idx as Uint8Array<ArrayBuffer> }
+}
+
+function dilateIndex(idx: Uint8Array, x0: number, x1: number, y0: number, y1: number, passes: number) {
+  const src = new Uint8Array(idx.length)
+  for (let p = 0; p < passes; p++) {
+    src.set(idx)
+    for (let y = y0; y < y1; y++) {
+      const row = y * RW
+      for (let x = x0; x < x1; x++) {
+        const i = row + x
+        if (src[i]) continue
+        const v = src[i - 1] || src[i + 1] || src[i - RW] || src[i + RW]
+        if (v) idx[i] = v
+      }
+    }
+  }
 }
 
 const COST: Record<LineKind, number> = {
