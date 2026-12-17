@@ -65,26 +65,6 @@ body {
 }
 
 /* a ring the width of the border, lit where the cursor is */
-.glass-rim-wrap {
-  filter: drop-shadow(0 0 5px rgba(255, 214, 150, 0.7)) drop-shadow(0 0 14px rgba(242, 169, 59, 0.35));
-}
-
-.glass-rim {
-  inset: -1px;
-  padding: 1.5px;
-  background: radial-gradient(
-    240px circle at var(--mx) var(--my),
-    rgba(255, 246, 228, 0.95),
-    rgba(242, 169, 59, 0.45) 28%,
-    rgba(242, 169, 59, 0) 62%
-  );
-  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
-  -webkit-mask-composite: xor;
-  mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0);
-  opacity: var(--glow);
-  transition: opacity 0.4s ease;
-}
-
 .glass-sheen {
   background: radial-gradient(520px circle at var(--mx) var(--my), rgba(255, 240, 220, 0.07), transparent 55%);
   opacity: var(--glow);
