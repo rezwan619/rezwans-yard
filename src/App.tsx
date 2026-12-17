@@ -1,8 +1,5 @@
 import Hero from './components/Hero'
 import Stats from './components/Stats'
-import Works from './components/Works'
-import WorksFolios from './components/works/WorksFolios'
-import WorksLens from './components/works/WorksLens'
 import WorksGallery from './components/works/WorksGallery'
 import Impact from './components/Impact'
 import AIDemo from './components/AIDemo'
@@ -20,10 +17,7 @@ export default function App() {
       <div id="about">
         <Toolkit />
       </div>
-      <WorksFolios />
-      <WorksLens />
       <WorksGallery />
-      <Works />
       <Impact />
       <AIDemo />
       <Playground />

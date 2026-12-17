@@ -74,6 +74,7 @@ function Painting({
   tex,
   mats,
   hovered,
+  lit,
   setHover,
   onOpen,
   fonts,
@@ -82,6 +83,7 @@ function Painting({
   tex: THREE.Texture
   mats: ReturnType<typeof useMats>
   hovered: boolean
+  lit: boolean
   setHover: (i: number | null) => void
   onOpen: (i: number) => void
   fonts: boolean
@@ -122,7 +124,7 @@ function Painting({
   useFrame((_, dt) => {
     const l = light.current
     if (!l) return
-    l.intensity = THREE.MathUtils.damp(l.intensity, hovered ? 70 : 38, 6, dt)
+    l.intensity = THREE.MathUtils.damp(l.intensity, hovered ? 72 : lit ? 48 : 20, 5, dt)
   })
 
   const fw = PIC_W + 0.5
@@ -182,12 +184,12 @@ function Painting({
           }}
         >
           <planeGeometry args={[PIC_W, PIC_H]} />
-          <meshStandardMaterial map={tex} roughness={0.55} emissive="#ffffff" emissiveMap={tex} emissiveIntensity={hovered ? 0.32 : 0.16} />
+          <meshStandardMaterial map={tex} roughness={0.55} emissive="#ffffff" emissiveMap={tex} emissiveIntensity={hovered ? 0.3 : lit ? 0.17 : 0.08} />
         </mesh>
       </group>
 
       {/* plaque */}
-      <mesh position={[fw / 2 + 0.75, 1.3, 0.02]}>
+      <mesh position={[-(fw / 2 + 0.75), 1.6, 0.02]}>
         <planeGeometry args={[0.96, 0.36]} />
         <meshStandardMaterial map={plaque} roughness={0.7} />
       </mesh>
@@ -289,7 +291,15 @@ function Hall({ mats }: { mats: ReturnType<typeof useMats> }) {
   )
 }
 
-function EndPiece({ mats, fonts }: { mats: ReturnType<typeof useMats>; fonts: boolean }) {
+function EndPiece({
+  mats,
+  fonts,
+  setHover: report,
+}: {
+  mats: ReturnType<typeof useMats>
+  fonts: boolean
+  setHover: (i: number | null) => void
+}) {
   const [hover, setHover] = useState(false)
   const light = useRef<THREE.SpotLight>(null)
   const target = useRef<THREE.Object3D>(null)
@@ -334,10 +344,12 @@ function EndPiece({ mats, fonts }: { mats: ReturnType<typeof useMats>; fonts: bo
         position={[0, 0, 0.08]}
         onPointerOver={() => {
           setHover(true)
+          report(PROJECTS.length)
           document.body.style.cursor = 'pointer'
         }}
         onPointerOut={() => {
           setHover(false)
+          report(null)
           document.body.style.cursor = ''
         }}
         onClick={() => window.open(FIGMA_URL, '_blank', 'noopener')}
@@ -351,37 +363,82 @@ function EndPiece({ mats, fonts }: { mats: ReturnType<typeof useMats>; fonts: bo
 
 /* ---------- camera walk ---------- */
 
-function Walker({ progress, onRoom }: { progress: MotionValue<number>; onRoom: (i: number | null) => void }) {
+/*
+ * The walk has 7 stops: the entrance, one in front of each painting, and the end wall.
+ * Scroll moves between stops, and the camera rests at each stop for a while,
+ * so a painting stays still while you look at it.
+ */
+export const STOPS = PROJECTS.length + 2
+type Pose = { x: number; z: number; yaw: number }
+
+function stopPose(k: number): Pose {
+  if (k <= 0) return { x: 0, z: CAM_START, yaw: 0 }
+  if (k >= STOPS - 1) return { x: 0, z: CAM_END, yaw: 0 }
+  const i = k - 1
+  const sd = side(i)
+  const x = -sd * 0.9
+  const z = frameZ(i) + 2.0
+  // look at the centre of the painting
+  const dx = sd * HW - x
+  const dz = frameZ(i) - z
+  return { x, z, yaw: Math.atan2(-dx, -dz) }
+}
+
+function closePose(i: number): Pose {
+  const sd = side(i)
+  return { x: sd * (HW - 3.1), z: frameZ(i), yaw: -sd * Math.PI * 0.5 }
+}
+
+const smoother = (t: number) => t * t * t * (t * (t * 6 - 15) + 10)
+
+function Walker({
+  progress,
+  focus,
+  onStop,
+}: {
+  progress: MotionValue<number>
+  focus: number | null
+  onStop: (k: number | null) => void
+}) {
   const { camera, pointer } = useThree()
-  const st = useRef({ z: CAM_START, x: 0, yaw: 0, room: -2 as number | null })
+  const st = useRef({ x: 0, z: CAM_START, yaw: 0, stop: -2 as number | null, look: 0 })
 
   useFrame((_, dt) => {
     const p = THREE.MathUtils.clamp(progress.get(), 0, 1)
-    const zT = THREE.MathUtils.lerp(CAM_START, CAM_END, p)
-    let yawT = 0
-    let xT = 0
-    let best: number | null = null
-    let bw = 0.45
-    PROJECTS.forEach((_, i) => {
-      const w = Math.exp(-((zT - (frameZ(i) + 2.4)) ** 2) / (2 * 2.1 ** 2))
-      yawT += -side(i) * w * 1.08
-      xT += -side(i) * w * 1.15
-      if (w > bw) {
-        bw = w
-        best = i
-      }
-    })
+    const seg = p * (STOPS - 1)
+    const k = Math.min(STOPS - 2, Math.floor(seg))
+    const u = seg - k
+    // rest for the first and last quarter of each segment, travel in the middle
+    const e = smoother(THREE.MathUtils.clamp((u - 0.25) / 0.5, 0, 1))
+    const a = stopPose(k)
+    const b = stopPose(k + 1)
+    let tx = a.x + (b.x - a.x) * e
+    let tz = a.z + (b.z - a.z) * e
+    let tyaw = a.yaw + (b.yaw - a.yaw) * e
+
     const s = st.current
-    s.z = THREE.MathUtils.damp(s.z, zT, 4, dt)
-    s.x = THREE.MathUtils.damp(s.x, xT, 3, dt)
-    s.yaw = THREE.MathUtils.damp(s.yaw, yawT, 3, dt)
-    camera.position.set(s.x + pointer.x * 0.12, 1.95 + pointer.y * 0.06, s.z)
+    if (focus !== null) {
+      const c = closePose(focus)
+      tx = c.x
+      tz = c.z
+      tyaw = c.yaw
+    }
+    const rate = focus !== null ? 3.2 : 4.5
+    s.x = THREE.MathUtils.damp(s.x, tx, rate, dt)
+    s.z = THREE.MathUtils.damp(s.z, tz, rate, dt)
+    s.yaw = THREE.MathUtils.damp(s.yaw, tyaw, rate, dt)
+    s.look = THREE.MathUtils.damp(s.look, focus !== null ? 0 : 1, 4, dt)
+
+    camera.position.set(s.x + pointer.x * 0.1 * s.look, 1.95 + pointer.y * 0.05 * s.look, s.z)
     camera.rotation.order = 'YXZ'
-    camera.rotation.y = s.yaw - pointer.x * 0.07
-    camera.rotation.x = 0.02 + pointer.y * 0.04
-    if (best !== s.room) {
-      s.room = best
-      onRoom(best)
+    camera.rotation.y = s.yaw - pointer.x * 0.06 * s.look
+    camera.rotation.x = (0.02 + pointer.y * 0.035) * s.look + (1 - s.look) * 0.08
+
+    const near = Math.round(seg)
+    const resting = Math.abs(seg - near) < 0.32 ? near : null
+    if (resting !== s.stop) {
+      s.stop = resting
+      onStop(resting)
     }
   })
   return null
@@ -389,12 +446,20 @@ function Walker({ progress, onRoom }: { progress: MotionValue<number>; onRoom: (
 
 function Gallery({
   progress,
+  focus,
+  stop,
   onOpen,
-  onRoom,
+  onStop,
+  onHover,
+  onReady,
 }: {
   progress: MotionValue<number>
+  focus: number | null
+  stop: number | null
   onOpen: (i: number) => void
-  onRoom: (i: number | null) => void
+  onStop: (k: number | null) => void
+  onHover: (i: number | null) => void
+  onReady: () => void
 }) {
   const covers = useTexture(PROJECTS.map((p) => p.cover))
   const { gl } = useThree()
@@ -408,11 +473,21 @@ function Gallery({
   )
   const mats = useMats()
   const fonts = useFontsReady()
-  const [hover, setHover] = useState<number | null>(null)
+  const [hover, setHoverState] = useState<number | null>(null)
+  const setHover = (i: number | null) => {
+    setHoverState(i)
+    onHover(i)
+  }
+  useEffect(() => {
+    const t = setTimeout(onReady, 250)
+    return () => clearTimeout(t)
+  }, [onReady])
+
+  const room = focus ?? (stop !== null && stop >= 1 && stop <= PROJECTS.length ? stop - 1 : null)
 
   return (
     <>
-      <Walker progress={progress} onRoom={onRoom} />
+      <Walker progress={progress} focus={focus} onStop={onStop} />
       <Hall mats={mats} />
       {PROJECTS.map((_, i) => (
         <Painting
@@ -421,12 +496,13 @@ function Gallery({
           tex={covers[i]}
           mats={mats}
           hovered={hover === i}
+          lit={room === null || room === i}
           setHover={setHover}
           onOpen={onOpen}
           fonts={fonts}
         />
       ))}
-      <EndPiece mats={mats} fonts={fonts} />
+      <EndPiece mats={mats} fonts={fonts} setHover={setHover} />
     </>
   )
 }
@@ -434,19 +510,27 @@ function Gallery({
 export default function GalleryScene({
   progress,
   active,
+  focus,
+  stop,
   onOpen,
-  onRoom,
+  onStop,
+  onHover,
+  onReady,
 }: {
   progress: MotionValue<number>
   active: boolean
+  focus: number | null
+  stop: number | null
   onOpen: (i: number) => void
-  onRoom: (i: number | null) => void
+  onStop: (k: number | null) => void
+  onHover: (i: number | null) => void
+  onReady: () => void
 }) {
   return (
     <Canvas
       frameloop={active ? 'always' : 'never'}
       dpr={[1, 1.75]}
-      camera={{ fov: 52, near: 0.1, far: 60, position: [0, 1.75, CAM_START] }}
+      camera={{ fov: 52, near: 0.1, far: 60, position: [0, 1.95, CAM_START] }}
       gl={{ antialias: true, toneMapping: THREE.ACESFilmicToneMapping, toneMappingExposure: 1.05 }}
       onPointerMissed={() => (document.body.style.cursor = '')}
     >
@@ -455,7 +539,15 @@ export default function GalleryScene({
       <ambientLight intensity={0.4} color="#ffe9d2" />
       <hemisphereLight args={['#5a4232', '#000000', 0.6]} />
       <Suspense fallback={null}>
-        <Gallery progress={progress} onOpen={onOpen} onRoom={onRoom} />
+        <Gallery
+          progress={progress}
+          focus={focus}
+          stop={stop}
+          onOpen={onOpen}
+          onStop={onStop}
+          onHover={onHover}
+          onReady={onReady}
+        />
       </Suspense>
     </Canvas>
   )
