@@ -103,6 +103,7 @@ uniform vec4 uUL;   // underline: x0, x1, y, amp
 uniform vec3 uULs;  // reveal, alpha, dryness
 uniform vec4 uNoteBox; // x0, y0, x1, y1 (local)
 uniform vec2 uNoteS;   // reveal, alpha
+uniform vec4 uTextBox; // area that holds the writing (local)
 varying vec2 vUv;
 varying vec3 vL;
 varying vec3 vN;
@@ -181,7 +182,12 @@ void main(){
   float dc2 = dot(Lc, Lc);
   Lc *= inversesqrt(dc2);
   float att = 1. / (1. + dc2 * 0.3);
-  float dcan = max(dot(N, Lc), 0.) * att;
+  // Keep the warm cursor light off the writing so the text stays readable:
+  // it glows on the margins and fades to a faint wash over the text block.
+  vec2 tb = max(max(uTextBox.xy - vL.xy, vL.xy - uTextBox.zw), 0.);
+  float inText = 1. - smoothstep(0., 0.5, length(tb));
+  float cmask = mix(1., 0.18, inText);
+  float dcan = max(dot(N, Lc), 0.) * att * cmask;
 
   float sh = 1.;
   float dR = uH - abs(vL.y);
@@ -194,7 +200,8 @@ void main(){
     sh *= 1. - a;
   }
 
-  vec3 light = uAmb * (0.7 + 0.3 * N.z) + uKeyCol * dk * sh + uCandleCol * dcan * mix(1., sh, 0.6);
+  vec3 baseLight = uAmb * (0.7 + 0.3 * N.z) + uKeyCol * dk * sh;
+  vec3 light = baseLight + uCandleCol * dcan * mix(1., sh, 0.6);
   vec3 col = alb * light;
 
   vec3 inkDry = vec3(0.016, 0.011, 0.008), inkWet = vec3(0.004, 0.005, 0.016);
@@ -202,15 +209,15 @@ void main(){
   float tot = clamp(inkA + redA, 0., 1.);
   float rr = redA / max(inkA + redA, 1e-3);
   vec3 ic = mix(mix(inkDry, inkWet, wet), mix(redDry, redWet, wet), rr);
-  col = mix(col, ic * light, clamp(tot * 1.15, 0., 0.97));
-  col = mix(col, vec3(0.2, 0.11, 0.06) * light, noteA);
+  col = mix(col, ic * baseLight, clamp(tot * 1.15, 0., 0.97));
+  col = mix(col, vec3(0.2, 0.11, 0.06) * baseLight, noteA);
 
   // wet ink catches the light; the paper has a soft sheen
   vec3 Nw = normalize(mix(N, vN, 0.85));
   float spec = pow(max(dot(Nw, normalize(Lk + V)), 0.), 60.) * 0.8
-             + pow(max(dot(Nw, normalize(Lc + V)), 0.), 40.) * att * 2.4;
+             + pow(max(dot(Nw, normalize(Lc + V)), 0.), 40.) * att * 2.4 * cmask;
   col += (spec + 0.03) * wet * tot * vec3(1.0, 0.88, 0.7);
-  col += alb * pow(max(dot(N, normalize(Lc + V)), 0.), 6.) * att * 0.05 * uCandleCol;
+  col += alb * pow(max(dot(N, normalize(Lc + V)), 0.), 6.) * att * 0.05 * cmask * uCandleCol;
 
   gl_FragColor = vec4(col, alpha);
   #include <tonemapping_fragment>

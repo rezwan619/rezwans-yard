@@ -33,6 +33,20 @@ const NOTE_W = 1800
 const NOTE_H = 112
 const NOTE_BASE = 76
 
+/** Local-space box around all the writing, plus the hover note line. */
+function textBox(L: InkLayout) {
+  let x0 = Infinity
+  let x1 = -Infinity
+  for (const l of L.lines) {
+    x0 = Math.min(x0, l.x)
+    x1 = Math.max(x1, l.x + l.w)
+  }
+  const first = L.lines[0]
+  const [lx0, top] = toLocal(x0, first.base - first.size)
+  const [lx1, bottom] = toLocal(x1, L.noteBase + 20)
+  return new THREE.Vector4(lx0, bottom, lx1, top)
+}
+
 const flourish = (s: number) => 0.55 * Math.sin(s * Math.PI) - 0.35 * Math.sin(s * 2 * Math.PI) * (1 - s)
 
 /** CSS matrix3d that maps a w×h element onto a projected quad (TL, TR, BR, BL). */
@@ -144,6 +158,7 @@ function Scene({ layout, progress, ptr, hover, overlay, reduced }: SceneProps) {
         uULs: { value: new THREE.Vector3() },
         uNoteBox: { value: new THREE.Vector4(-nx, ny0, nx, ny1) },
         uNoteS: { value: new THREE.Vector2() },
+        uTextBox: { value: textBox(layout) },
       },
     })
   }, [bake, tex, layout])
@@ -204,6 +219,10 @@ function Scene({ layout, progress, ptr, hover, overlay, reduced }: SceneProps) {
     tilt: new THREE.Vector2(),
     hov: { i: -1, reveal: 0, alpha: 0, dry: 0, note: 0, noteA: 0 },
     shown: false,
+    prevTip: new THREE.Vector3(PW * 0.8, 2.2, 2.6),
+    tipVel: new THREE.Vector3(),
+    qdir: new THREE.Vector3(0.42, 0.62, 0.66).normalize(),
+    qvel: new THREE.Vector3(),
   })
 
   const tmp = useMemo(
@@ -341,7 +360,7 @@ function Scene({ layout, progress, ptr, hover, overlay, reduced }: SceneProps) {
 
     // ---- candle light follows the cursor
     const over = hit && Math.abs(hit.x) < PW / 2 + 0.6 && Math.abs(hit.y) < h / 2 + 0.6
-    const ct = over ? tmp.v2.set(hit!.x, hit!.y, 1.5) : tmp.v2.set(-2.6, 2.3, 2.2)
+    const ct = over ? tmp.v2.set(hit!.x, hit!.y, 1.8) : tmp.v2.set(-2.6, 2.3, 2.2)
     s.candle.lerp(ct, 1 - Math.exp(-dt * 5))
     const flick = 1 + 0.035 * Math.sin(t * 13.1) + 0.025 * Math.sin(t * 7.3 + 1.7) + 0.02 * Math.sin(t * 23.7)
     u.uCandle.value.copy(s.candle)
@@ -430,9 +449,24 @@ function Scene({ layout, progress, ptr, hover, overlay, reduced }: SceneProps) {
     if (snap && s.tip.distanceTo(target) < 0.35) s.tip.copy(target)
     else s.tip.lerp(target, 1 - Math.exp(-dt * (snap ? 9 : 4)))
     quill.position.copy(s.tip)
-    const wob = Math.sin(t * 9) * 0.02 * (snap ? 1 : 0.3)
-    tmp.Y.set(0.42 + wob, 0.62, 0.66).normalize()
+
+    // Hand-held motion: the feather end lags behind the nib and settles with a soft
+    // spring, so the quill leans into each stroke instead of sliding rigidly.
+    const vel = tmp.v.copy(s.tip).sub(s.prevTip).divideScalar(Math.max(dt, 1e-3))
+    s.prevTip.copy(s.tip)
+    s.tipVel.lerp(vel.clampLength(0, 12), 1 - Math.exp(-dt * 10))
+    const lean = tmp.Y.set(0.42, 0.62, 0.66)
+      .addScaledVector(s.tipVel, -0.035)
+      .add(tmp.X.set(Math.sin(t * 0.7) * 0.015, Math.sin(t * 0.53 + 1) * 0.012, 0))
+      .normalize()
+    // damped spring on the direction
+    tmp.X.copy(lean).sub(s.qdir).multiplyScalar(70).addScaledVector(s.qvel, -11)
+    s.qvel.addScaledVector(tmp.X, dt)
+    s.qdir.addScaledVector(s.qvel, dt).normalize()
+    tmp.Y.copy(s.qdir)
     tmp.X.crossVectors(tmp.Y, tmp.Z.set(0, 0, 1)).normalize()
+    // roll a little around the shaft as the hand moves up and down
+    tmp.X.applyAxisAngle(tmp.Y, THREE.MathUtils.clamp(s.tipVel.y * 0.05, -0.25, 0.25))
     tmp.Z.crossVectors(tmp.X, tmp.Y)
     tmp.m.makeBasis(tmp.X, tmp.Y, tmp.Z)
     quill.quaternion.setFromRotationMatrix(tmp.m)

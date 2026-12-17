@@ -422,139 +422,179 @@ export function buildSeal() {
 
 /* ---------------------------------------------------------------- quill */
 
-export const QUILL_LEN = 2.5
+export const QUILL_LEN = 2.9
 
-function featherTexture() {
+/** Colour (with alpha) and height maps for a barred wing feather, drawn barb by barb. */
+function featherMaps() {
   const W = 512
   const H = 2048
-  const [c, ctx] = canvas(W, H)
+  const [cc, cx] = canvas(W, H)
+  const [hc, hx] = canvas(W, H)
+  hx.fillStyle = 'rgb(110,110,110)'
+  hx.fillRect(0, 0, W, H)
   const r = rng(21)
-  // smooth 1D value noise for soft, irregular markings
-  const tbl = Array.from({ length: 256 }, () => r())
+  const tbl = Array.from({ length: 512 }, () => r())
   const n1 = (x: number) => {
     const i = Math.floor(x)
     const f = x - i
     const k = f * f * (3 - 2 * f)
-    return tbl[i & 255] * (1 - k) + tbl[(i + 1) & 255] * k
+    return tbl[i & 511] * (1 - k) + tbl[(i + 1) & 511] * k
   }
-  const splits: Record<number, [number, number][]> = {
-    [-1]: [[0.47, 0.478]],
-    [1]: [[0.36, 0.368], [0.63, 0.636]],
+  const fbm1 = (x: number) => n1(x) * 0.6 + n1(x * 2.3 + 17) * 0.28 + n1(x * 5.1 + 41) * 0.12
+  const mixc = (a: number[], b: number[], k: number) => {
+    const t = Math.min(1, Math.max(0, k))
+    return a.map((v, i) => v + (b[i] - v) * t)
   }
-  const mixc = (a: number[], b: number[], k: number) => a.map((v, i) => v + (b[i] - v) * Math.min(1, Math.max(0, k)))
-  const base = [150, 112, 74]
-  const dark = [78, 54, 36]
-  const edge = [206, 180, 140]
-  const down = [228, 216, 192]
-  ctx.lineCap = 'round'
+  const umber = [62, 41, 26]
+  const brown = [118, 84, 52]
+  const pale = [208, 186, 150]
+  const fluff = [214, 204, 186]
+  // Splits: barbs either side of each split bend apart and leave a V-shaped gap.
+  const splits: Record<number, number[]> = { [-1]: [0.58], [1]: [0.42, 0.76] }
+  const FLUFF = 0.16
+  cx.lineCap = 'round'
+  hx.lineCap = 'round'
   for (const side of [-1, 1]) {
-    const nB = 1100
+    const nB = 1150
     for (let b = 0; b < nB; b++) {
       const v = b / nB
-      let len = 1 - 0.05 * r()
-      for (const [a0, a1] of splits[side]) if (v > a0 && v < a1) len *= 0.45 + 0.25 * r()
-      const fluffy = v < 0.12
-      const jit = 0.92 + r() * 0.16
-      const SEG = 5
-      let px = W / 2
-      let py = (1 - v) * H
-      for (let s = 1; s <= SEG; s++) {
-        const d = (s / SEG) * len
-        const x = W / 2 + side * d * (W / 2 - 2)
-        const curve = 0.01 * Math.pow(d, 1.6) + (fluffy ? Math.sin(d * 10 + b * 0.7) * 0.004 : 0)
-        const y = (1 - (v + curve)) * H
-        const mark = n1(v * 16 - d * 1.4 + (side > 0 ? 40 : 0))
-        let col = mixc(base, dark, (mark - 0.45) * 2.2 + v * 0.35)
-        col = mixc(col, edge, (d - 0.78) * 3)
-        if (fluffy) col = mixc(col, down, 1 - v / 0.12)
-        ctx.strokeStyle = `rgba(${col[0] * jit},${col[1] * jit},${col[2] * jit},${fluffy ? 0.5 : 0.96})`
-        ctx.lineWidth = fluffy ? 1.5 : 2.2
-        ctx.beginPath()
-        ctx.moveTo(px, py)
-        ctx.lineTo(x, y)
-        ctx.stroke()
-        px = x
-        py = y
+      const fluffy = v < FLUFF
+      // ragged ends: a few barbs fall short
+      const len = (fluffy ? 1.05 : 0.97) - 0.05 * n1(b * 0.7) - (r() < 0.04 ? 0.08 * r() : 0)
+      let bendSplit = 0
+      for (const sv of splits[side]) {
+        const dv = v - sv
+        if (Math.abs(dv) < 0.014) bendSplit += Math.sign(dv) * (0.014 - Math.abs(dv)) * 0.7
       }
+      const jit = 0.9 + r() * 0.2
+      const SEG = 18
+      const pts: [number, number][] = []
+      for (let k = 0; k <= SEG; k++) {
+        const d = (k / SEG) * len
+        const curl = fluffy ? Math.sin(d * 9 + b * 1.7) * 0.006 * d * (1 - v / FLUFF) : 0
+        const vv = v + 0.012 * Math.pow(d, 1.5) + bendSplit * Math.pow(d, 1.4) + curl
+        pts.push([W / 2 + side * d * (W / 2 - 3), (1 - vv) * H])
+      }
+      // colour along the barb
+      for (let k = 1; k <= SEG; k++) {
+        const d = (k / SEG) * len
+        const bar = fbm1(v * 13 - d * 2.4 + (side > 0 ? 7 : 0))
+        let col = mixc(brown, umber, (v - 0.3) * 1.4 + (0.5 - bar) * 1.2)
+        col = mixc(col, pale, (bar - 0.62) * 5)
+        col = mixc(col, pale, (d - 0.86) * 3.5)
+        if (fluffy) col = mixc(col, fluff, 1 - (v - 0.06) / (FLUFF - 0.06))
+        const a = fluffy ? 0.35 + 0.5 * (v / FLUFF) : 0.97
+        cx.strokeStyle = `rgba(${(col[0] * jit) | 0},${(col[1] * jit) | 0},${(col[2] * jit) | 0},${a})`
+        cx.lineWidth = fluffy ? 1.3 : 2.1
+        cx.beginPath()
+        cx.moveTo(pts[k - 1][0], pts[k - 1][1])
+        cx.lineTo(pts[k][0], pts[k][1])
+        cx.stroke()
+      }
+      // height: every barb is a little ridge
+      hx.strokeStyle = `rgba(230,230,230,${fluffy ? 0.3 : 0.75})`
+      hx.lineWidth = 1.1
+      hx.beginPath()
+      pts.forEach(([x, y], k) => (k ? hx.lineTo(x, y) : hx.moveTo(x, y)))
+      hx.stroke()
     }
   }
-  // rachis
-  for (let i = 0; i < 60; i++) {
-    const v0 = i / 60
-    const v1 = (i + 1) / 60
-    ctx.strokeStyle = `rgb(${236 - v0 * 30},${224 - v0 * 34},${200 - v0 * 40})`
-    ctx.lineWidth = 4.5 - v0 * 3.5
-    ctx.beginPath()
-    ctx.moveTo(W / 2, (1 - v0) * H)
-    ctx.lineTo(W / 2, (1 - v1) * H)
-    ctx.stroke()
+  // rachis: a raised, paler ridge
+  for (let i = 0; i < 80; i++) {
+    const v0 = i / 80
+    const v1 = (i + 1) / 80
+    const w = 5 - v0 * 4
+    cx.strokeStyle = `rgb(${226 - v0 * 70},${212 - v0 * 76},${186 - v0 * 80})`
+    cx.lineWidth = w
+    hx.strokeStyle = 'rgb(255,255,255)'
+    hx.lineWidth = w
+    for (const c of [cx, hx]) {
+      c.beginPath()
+      c.moveTo(W / 2, (1 - v0) * H)
+      c.lineTo(W / 2, (1 - v1) * H)
+      c.stroke()
+    }
   }
-  const t = new THREE.CanvasTexture(c)
-  t.colorSpace = THREE.SRGBColorSpace
-  t.anisotropy = 8
-  return t
+  const map = new THREE.CanvasTexture(cc)
+  map.colorSpace = THREE.SRGBColorSpace
+  map.anisotropy = 8
+  const bump = new THREE.CanvasTexture(blurred(hc, 0.6))
+  bump.anisotropy = 8
+  return { map, bump }
 }
 
 export function buildQuill() {
   const L = QUILL_LEN
-  const V0 = 0.82
-  const bend = (y: number) => -0.08 * Math.pow(y / L, 2.2)
+  const V0 = 0.95 // where the vane starts
+  // a real quill curves gently away from the writer
+  const bend = (y: number) => -0.2 * Math.pow(y / L, 2)
   const group = new THREE.Group()
 
-  // shaft: nib, barrel, then the rachis, as one turned profile
+  // Shaft: cut nib, translucent barrel, then the tapering rachis, as one turned profile.
   const prof: [number, number][] = [
-    [0.0, 0.0], [0.004, 0.006], [0.01, 0.035], [0.017, 0.085], [0.024, 0.16], [0.029, 0.26],
-    [0.031, 0.4], [0.032, 0.78], [0.022, 0.95], [0.015, 1.5], [0.009, 2.1], [0.004, 2.45], [0.0, L],
+    [0.0, 0.0], [0.006, 0.012], [0.012, 0.04], [0.018, 0.09], [0.024, 0.15], [0.029, 0.23], [0.032, 0.32],
+    [0.034, 0.5], [0.034, 0.88], [0.026, 1.02], [0.018, 1.6], [0.011, 2.2], [0.005, 2.75], [0.0, L],
   ]
-  const shaft = new THREE.LatheGeometry(prof.map(([r, y]) => new THREE.Vector2(r, y)), 18)
+  const shaft = new THREE.LatheGeometry(prof.map(([r, y]) => new THREE.Vector2(r, y)), 28)
   const pos = shaft.attributes.position as THREE.BufferAttribute
   const cols = new Float32Array(pos.count * 3)
-  const inkC = [0.03, 0.025, 0.025]
-  const horn = [0.78, 0.68, 0.5]
-  const pale = [0.86, 0.8, 0.68]
+  const inkC = [0.02, 0.018, 0.022]
+  const horn = [0.86, 0.78, 0.6]
+  const pale = [0.9, 0.85, 0.74]
+  const NIB = 0.3
   for (let i = 0; i < pos.count; i++) {
     const y = pos.getY(i)
+    let z = pos.getZ(i)
+    // the nib is a scooped half-tube: the front of the barrel is cut away towards the point
+    if (y < NIB && z > 0) {
+      const k = Math.pow(y / NIB, 1.3)
+      z = z * (-0.55 + 1.55 * k)
+    }
+    pos.setZ(i, z)
     pos.setX(i, pos.getX(i) + bend(y))
-    let c3 = y < 0.1 ? inkC : y < 0.24 ? inkC.map((v, k) => v + (horn[k] - v) * ((y - 0.1) / 0.14)) : horn
-    if (y > 0.7) c3 = horn.map((v, k) => v + (pale[k] - v) * Math.min(1, (y - 0.7) / 0.25))
+    const inkK = Math.min(1, Math.max(0, (y - 0.06) / 0.16))
+    let c3 = inkC.map((v, k) => v + (horn[k] - v) * inkK)
+    if (y > 0.85) c3 = horn.map((v, k) => v + (pale[k] - v) * Math.min(1, (y - 0.85) / 0.3))
     cols.set(c3, i * 3)
   }
   shaft.setAttribute('color', new THREE.BufferAttribute(cols, 3))
   shaft.computeVertexNormals()
   const shaftMat = new THREE.MeshPhysicalMaterial({
     vertexColors: true,
-    roughness: 0.3,
-    clearcoat: 0.8,
-    clearcoatRoughness: 0.2,
+    roughness: 0.28,
+    clearcoat: 1,
+    clearcoatRoughness: 0.12,
+    sheen: 0.3,
+    sheenColor: new THREE.Color('#fff0d0'),
+    side: THREE.DoubleSide,
   })
   group.add(new THREE.Mesh(shaft, shaftMat))
 
-  // vane: two asymmetric blades swept towards the tip, cupped and slightly twisted
-  const NT = 120
-  const NS = 40
+  // Vane: asymmetric, cupped, slightly twisted; fluffy down at the base.
+  const NT = 170
+  const NS = 48
   const P: number[] = []
   const UV: number[] = []
   const IDX: number[] = []
-  const shape = (t: number) => {
-    const a = Math.min(1, t / 0.14)
-    const grow = a * a * (3 - 2 * a)
-    const tip = Math.max(0, (t - 0.5) / 0.5)
-    return grow * Math.sqrt(Math.max(0, 1 - tip * tip))
+  const widthAt = (t: number, right: boolean) => {
+    const base = 0.55 + 0.45 * Math.min(1, t / 0.18)
+    const tipK = Math.max(0, (t - (right ? 0.55 : 0.45)) / (right ? 0.45 : 0.55))
+    const tip = Math.sqrt(Math.max(0, 1 - Math.pow(tipK, right ? 1.8 : 1.4)))
+    return (right ? 0.3 : 0.12) * base * tip
   }
   for (let j = 0; j <= NT; j++) {
     const t = j / NT
-    const y = V0 + t * (L - 0.04 - V0)
-    const sh = shape(t)
-    const tw = 0.35 * t
+    const y = V0 + t * (L - 0.03 - V0)
+    const tw = 0.3 * t + 0.1
     for (let i = 0; i <= NS; i++) {
       const s = -1 + (2 * i) / NS
-      const w = (s < 0 ? 0.14 : 0.27) * sh
+      const w = widthAt(t, s > 0)
       const off = s * w
-      const sweep = Math.abs(s) * w * 0.6
-      const zc = -0.07 * s * s * (w / 0.27)
+      const sweep = Math.abs(s) * w * 0.7 // barbs angle towards the tip
+      const zc = -0.08 * s * s * (w / 0.3) + 0.012 * (1 - Math.abs(s)) // cupped, rachis raised
       const x = off * Math.cos(tw) - zc * Math.sin(tw)
       const z = off * Math.sin(tw) + zc * Math.cos(tw)
-      P.push(bend(y) + x, y + sweep, z)
+      P.push(bend(y + sweep) + x, y + sweep, z)
       UV.push((s + 1) / 2, t)
     }
   }
@@ -569,18 +609,21 @@ export function buildQuill() {
   vane.setAttribute('uv', new THREE.Float32BufferAttribute(UV, 2))
   vane.setIndex(IDX)
   vane.computeVertexNormals()
-  const ft = featherTexture()
+  const fm = featherMaps()
   const vaneMat = new THREE.MeshPhysicalMaterial({
-    map: ft,
-    bumpMap: ft,
-    bumpScale: 1.5,
+    map: fm.map,
+    bumpMap: fm.bump,
+    bumpScale: 2.2,
     side: THREE.DoubleSide,
-    alphaTest: 0.45,
+    alphaTest: 0.4,
     alphaToCoverage: true,
-    roughness: 0.68,
-    sheen: 0.7,
-    sheenRoughness: 0.45,
-    sheenColor: new THREE.Color('#e3c393'),
+    roughness: 0.55,
+    // barbules give feathers a silky, streaked highlight across the barbs
+    anisotropy: 0.75,
+    anisotropyRotation: 0,
+    sheen: 0.8,
+    sheenRoughness: 0.35,
+    sheenColor: new THREE.Color('#e9cf9f'),
   })
   group.add(new THREE.Mesh(vane, vaneMat))
   return group
