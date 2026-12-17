@@ -8,6 +8,6 @@ export const ABOUT_HEADLINE: { text: string; em?: boolean }[] = [
 ]
 
 export const ABOUT_BODY =
-  'For nearly five years I have designed consumer web and mobile products for DTC, SaaS, fintech and e-commerce teams from the UAE to the US, at ApexCRO, Loudface and Creative Aliens. I take ideas from a rough prompt to a tested, buildable design: working prototypes with Claude, systems in Figma, and decisions backed by A/B tests, including an 8% conversion lift.'
+  'For nearly five years I have designed consumer web and mobile products for DTC, SaaS, fintech and e-commerce teams, from the UAE to the US. I work end to end: I find the real problem, shape the flow, and put a working prototype built with Claude in front of users before anyone writes a spec. I build Figma systems that engineers trust and hand off designs that ship as drawn. I let tests decide, not opinions: one A/B-tested redesign lifted conversion by 8%.'
 
 export const ABOUT_SIGNATURE = 'Rezwan'

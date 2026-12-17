@@ -2,7 +2,7 @@
 // picks the sand grains that will blow away from its strokes.
 
 import { ABOUT_BODY, ABOUT_EYEBROW, ABOUT_HEADLINE, ABOUT_SIGNATURE } from '../../../data/about'
-import { F_BODY, F_CAPS, F_SIG, TH, TW, lineMaker, renderLines, timeLines, toLocal, type InkLine } from './ink'
+import { F_BODY, F_CAPS, F_READ, F_SIG, TH, TW, lineMaker, renderLines, timeLines, toLocal, type InkLine } from './ink'
 
 export interface AboutLayout {
   ink: Uint8Array<ArrayBuffer> // RG: dark ink, red ink
@@ -27,10 +27,10 @@ export function buildAboutLayout(): AboutLayout {
   const { make, meas } = lineMaker(lines)
 
   // Wrap mixed-style text into lines of words.
-  const wrap = (parts: { text: string; italic: boolean; red: boolean }[], size: number, maxW: number) => {
+  const wrap = (parts: { text: string; italic: boolean; red: boolean }[], size: number, maxW: number, family = F_BODY) => {
     const words: Word[] = []
     for (const p of parts) {
-      meas.font = `${p.italic ? 'italic ' : ''}${size}px ${F_BODY}`
+      meas.font = `${p.italic ? 'italic ' : ''}${size}px ${family}`
       const space = meas.measureText(' ').width
       for (const t of p.text.split(' ')) words.push({ text: t, italic: p.italic, red: p.red, w: meas.measureText(t).width, space })
     }
@@ -53,7 +53,7 @@ export function buildAboutLayout(): AboutLayout {
   }
 
   // One centred line becomes one quill stroke per style run (dark, then red italic, ...).
-  const placeLine = (kind: 'head' | 'body', line: Word[], base: number, size: number) => {
+  const placeLine = (kind: 'head' | 'body', line: Word[], base: number, size: number, family = F_BODY) => {
     const lw = line.reduce((acc, wd, i) => acc + wd.w + (i ? line[i - 1].space : 0), 0)
     let x = (TW - lw) / 2
     let i = 0
@@ -64,7 +64,7 @@ export function buildAboutLayout(): AboutLayout {
         j++
         text += ' ' + line[j].text
       }
-      const l = make(kind, text, F_BODY, size, line[i].italic, line[i].red, x, base)
+      const l = make(kind, text, family, size, line[i].italic, line[i].red, x, base)
       x += l.w + (j + 1 < line.length ? line[j].space : 0)
       i = j + 1
     }
@@ -73,12 +73,20 @@ export function buildAboutLayout(): AboutLayout {
 
   const HEAD = 90
   const HEAD_LH = 108
-  const BODY = 50
-  const BODY_LH = 74
+  const BODY = 58
+  const BODY_LH = 84
   const EYEBROW = 56
   const SIG = 220
   const headLines = wrap(ABOUT_HEADLINE.map((h) => ({ text: h.text, italic: !!h.em, red: !!h.em })), HEAD, 1900)
-  const bodyLines = wrap([{ text: ABOUT_BODY, italic: false, red: false }], BODY, 2020)
+  // Balanced paragraph: the narrowest width that keeps the same number of lines,
+  // so the last line is never a lonely word or two.
+  const bodyPart = [{ text: ABOUT_BODY, italic: false, red: false }]
+  let bodyLines = wrap(bodyPart, BODY, 2080, F_READ)
+  for (let w = 2060; w > 1500; w -= 20) {
+    const tryLines = wrap(bodyPart, BODY, w, F_READ)
+    if (tryLines.length > bodyLines.length) break
+    bodyLines = tryLines
+  }
 
   const total = EYEBROW + 70 + headLines.length * HEAD_LH + 40 + 60 + bodyLines.length * BODY_LH + 70 + SIG * 0.7
   let y = TH / 2 - total / 2 - 10
@@ -102,7 +110,7 @@ export function buildAboutLayout(): AboutLayout {
   let bodyRight = 0
   for (const l of bodyLines) {
     y += BODY_LH * 0.8
-    const lw = placeLine('body', l, y, BODY)
+    const lw = placeLine('body', l, y, BODY, F_READ)
     minX = Math.min(minX, (TW - lw) / 2)
     maxX = Math.max(maxX, (TW + lw) / 2)
     bodyRight = Math.max(bodyRight, (TW + lw) / 2)
