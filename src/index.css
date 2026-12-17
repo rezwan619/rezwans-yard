@@ -71,15 +71,19 @@ body {
   transition: opacity 0.4s ease;
 }
 
-/* Invisible text layer over the toolkit scroll: selectable, hoverable once written. */
+/* Invisible text layer over the scroll: selectable, and hoverable once written.
+   Only the text that is on the paper right now (letter or toolkit) is active. */
 .ink-overlay span {
   color: transparent;
+  visibility: hidden;
   pointer-events: none;
 }
-.ink-overlay[data-live='1'] span {
+.ink-overlay[data-phase='about'] .ab,
+.ink-overlay[data-phase='toolkit'] .tk {
+  visibility: visible;
   pointer-events: auto;
 }
-.ink-overlay[data-live='1'] .ink-item {
+.ink-overlay .ink-item {
   cursor: default;
 }
 .ink-overlay ::selection {

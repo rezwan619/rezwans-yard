@@ -2,6 +2,7 @@ import { lazy, Suspense, useEffect, useRef, useState } from 'react'
 import { motion, useInView, useReducedMotion, useScroll } from 'framer-motion'
 import WordsPullUpMultiStyle from './WordsPullUpMultiStyle'
 import { TOOL_GROUPS, TOOLKIT_SUB, type ToolGroup } from '../data/toolkit'
+import { ABOUT_BODY, ABOUT_EYEBROW, ABOUT_HEADLINE } from '../data/about'
 
 const ScrollScene = lazy(() => import('./three/ScrollScene'))
 
@@ -42,6 +43,17 @@ function ToolColumn({ group, index }: { group: ToolGroup; index: number }) {
 function FallbackList() {
   return (
     <div className="py-24 md:py-32 px-4 md:px-6 max-w-7xl mx-auto">
+      <div aria-hidden="true" className="text-center max-w-3xl mx-auto mb-28">
+        <p className="text-primary text-xs uppercase tracking-[0.25em] mb-8">{ABOUT_EYEBROW}</p>
+        <p className="text-primary text-3xl md:text-5xl leading-tight">
+          {ABOUT_HEADLINE.map((h) => (
+            <span key={h.text} className={h.em ? 'italic font-serif' : undefined}>
+              {h.text}{' '}
+            </span>
+          ))}
+        </p>
+        <p className="text-gray-400 text-sm md:text-base mt-10 leading-relaxed">{ABOUT_BODY}</p>
+      </div>
       <div className="text-center mb-16 md:mb-20 flex flex-col items-center gap-1">
         <WordsPullUpMultiStyle
           className="text-3xl sm:text-4xl md:text-5xl lg:text-6xl font-normal"
@@ -91,8 +103,9 @@ export default function Toolkit() {
   return (
     <section
       ref={ref}
-      aria-labelledby="toolkit-title"
-      className={`relative bg-black border-t border-white/5 ${gl && !reduced ? 'h-[380svh]' : ''}`}
+      id="toolkit"
+      aria-labelledby="about-title"
+      className={`relative bg-black ${gl ? (reduced ? 'h-[240svh]' : 'h-[480svh]') : ''}`}
     >
       {gl ? (
         <div className="sticky top-0 h-[100svh] min-h-[640px] w-full overflow-hidden">
@@ -116,7 +129,10 @@ export default function Toolkit() {
 
       {/* Same content for screen readers and search engines. */}
       <div className="sr-only">
-        <h2 id="toolkit-title">The toolkit</h2>
+        <h2 id="about-title">{ABOUT_EYEBROW}</h2>
+        <p>{ABOUT_HEADLINE.map((h) => h.text).join(' ')}</p>
+        <p>{ABOUT_BODY}</p>
+        <h2>The toolkit</h2>
         <p>{TOOLKIT_SUB}</p>
         {TOOL_GROUPS.map((g) => (
           <div key={g.label}>

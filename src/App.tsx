@@ -1,6 +1,5 @@
 import Hero from './components/Hero'
 import Stats from './components/Stats'
-import About from './components/About'
 import Works from './components/Works'
 import Impact from './components/Impact'
 import AIDemo from './components/AIDemo'
@@ -16,7 +15,7 @@ export default function App() {
       <Hero />
       <Stats />
       <div id="about">
-        <About />
+        <Toolkit />
       </div>
       <Works />
       <Impact />
@@ -26,9 +25,6 @@ export default function App() {
         <Process />
       </div>
       <BuiltWithClaude />
-      <div id="toolkit">
-        <Toolkit />
-      </div>
       <Footer />
     </main>
   )

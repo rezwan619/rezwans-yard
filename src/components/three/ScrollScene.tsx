@@ -8,7 +8,8 @@ import {
   buildInkLayout, loadInkFonts, quillTip, toLocal, type InkLayout,
 } from './scroll/ink'
 import { QUILL_LEN, bakeParchment, parchmentTarget, buildQuill, buildSeal, capAssets, rollGeometry } from './scroll/assets'
-import { dustFragment, dustVertex, paperFragment, paperVertex } from './scroll/shaders'
+import { dustFragment, dustVertex, paperFragment, paperVertex, sandFragment, sandVertex } from './scroll/shaders'
+import { buildAboutLayout, type AboutLayout } from './scroll/about'
 
 type Ptr = { x: number; y: number; inside: boolean }
 
@@ -18,11 +19,15 @@ const ease = (k: number) => (k < 0.5 ? 4 * k * k * k : 1 - Math.pow(-2 * k + 2, 
 const range = (p: number, a: number, b: number) => clamp01((p - a) / (b - a))
 
 // Scroll timeline (fraction of the pinned section).
-const CRACK = [0.03, 0.09] as const
-const OPEN = [0.1, 0.3] as const
-const FALL = [0.1, 0.36] as const
-const WRITE = [0.34, 0.9] as const
+// Seal breaks, scroll opens on the About letter, wind blows the letter away as sand,
+// then the quill writes the toolkit.
+const CRACK = [0.02, 0.06] as const
+const OPEN = [0.065, 0.2] as const
+const FALL = [0.065, 0.25] as const
+const BLOW_AT = 0.42 // past this point a gust blows the letter away (back above it, it returns)
+const WRITE = [0.5, 0.93] as const
 const WRITE_MAX_RATE = 1 / 6 // the quill writes everything in 6 s at most
+const BLOW_TIME = 2.6 // seconds for one full gust
 
 // Rolled-paper radius for a given opening (paper length left on each roll).
 const R_CORE2 = 0.0352
@@ -33,8 +38,8 @@ const NOTE_W = 1800
 const NOTE_H = 112
 const NOTE_BASE = 76
 
-/** Local-space box around all the writing, plus the hover note line. */
-function textBox(L: InkLayout) {
+/** Local-space box around all the writing (toolkit and letter), plus the hover note line. */
+function textBox(L: InkLayout, A: AboutLayout) {
   let x0 = Infinity
   let x1 = -Infinity
   for (const l of L.lines) {
@@ -44,7 +49,12 @@ function textBox(L: InkLayout) {
   const first = L.lines[0]
   const [lx0, top] = toLocal(x0, first.base - first.size)
   const [lx1, bottom] = toLocal(x1, L.noteBase + 20)
-  return new THREE.Vector4(lx0, bottom, lx1, top)
+  return new THREE.Vector4(
+    Math.min(lx0, A.box[0]),
+    Math.min(bottom, A.box[1]),
+    Math.max(lx1, A.box[2]),
+    Math.max(top, A.box[3]),
+  )
 }
 
 const flourish = (s: number) => 0.55 * Math.sin(s * Math.PI) - 0.35 * Math.sin(s * 2 * Math.PI) * (1 - s)
@@ -64,6 +74,7 @@ function quadTransform(w: number, h: number, q: number[][]) {
 
 interface SceneProps {
   layout: InkLayout
+  about: AboutLayout
   progress?: MotionValue<number>
   ptr: MutableRefObject<Ptr>
   hover: MutableRefObject<number>
@@ -71,7 +82,7 @@ interface SceneProps {
   reduced: boolean
 }
 
-function Scene({ layout, progress, ptr, hover, overlay, reduced }: SceneProps) {
+function Scene({ layout, about, progress, ptr, hover, overlay, reduced }: SceneProps) {
   const gl = useThree((s) => s.gl)
   const root = useRef<THREE.Group>(null!)
   const topRoll = useRef<THREE.Group>(null!)
@@ -119,9 +130,16 @@ function Scene({ layout, progress, ptr, hover, overlay, reduced }: SceneProps) {
     nc.height = NOTE_H
     const note = new THREE.CanvasTexture(nc)
     note.anisotropy = 4
-    return { ink, idx, note, nc }
-  }, [layout])
+    const ab = new THREE.DataTexture(about.ink, TW, TH, THREE.RGFormat, THREE.UnsignedByteType)
+    ab.generateMipmaps = true
+    ab.minFilter = THREE.LinearMipmapLinearFilter
+    ab.magFilter = THREE.LinearFilter
+    ab.anisotropy = 8
+    ab.needsUpdate = true
+    return { ink, idx, note, nc, ab }
+  }, [layout, about])
 
+  const aboutBox = useMemo(() => new THREE.Vector4(...about.box), [about])
   const paperMat = useMemo(() => {
     const lines = Array.from({ length: MAX_LINES }, () => new THREE.Vector4(0, 0, 2, 2))
     layout.lines.forEach((l, i) => lines[i].set(l.x / TW, (l.x + l.w) / TW, l.t0, l.t1))
@@ -158,10 +176,16 @@ function Scene({ layout, progress, ptr, hover, overlay, reduced }: SceneProps) {
         uULs: { value: new THREE.Vector3() },
         uNoteBox: { value: new THREE.Vector4(-nx, ny0, nx, ny1) },
         uNoteS: { value: new THREE.Vector2() },
-        uTextBox: { value: textBox(layout) },
+        uTextBox: { value: textBox(layout, about) },
+        uAbout: { value: tex.ab },
+        uAboutBox: { value: aboutBox },
+        uD: { value: 0 },
+        uTkFade: { value: 1 },
+        uWind: { value: 0 },
+        uTime: { value: 0 },
       },
     })
-  }, [bake, tex, layout])
+  }, [bake, tex, layout, about, aboutBox])
   const paperGeo = useMemo(() => new THREE.PlaneGeometry(PW, PH, 220, 180), [])
 
   const dust = useMemo(() => {
@@ -186,6 +210,27 @@ function Scene({ layout, progress, ptr, hover, overlay, reduced }: SceneProps) {
     return { g, m }
   }, [])
 
+  const sand = useMemo(() => {
+    const g = new THREE.BufferGeometry()
+    g.setAttribute('position', new THREE.BufferAttribute(about.grains, 3))
+    g.setAttribute('aSeed', new THREE.BufferAttribute(about.seeds, 3))
+    g.boundingSphere = new THREE.Sphere(new THREE.Vector3(), 50) // grains fly far; never cull
+    const m = new THREE.ShaderMaterial({
+      vertexShader: sandVertex,
+      fragmentShader: sandFragment,
+      transparent: true,
+      depthWrite: false,
+      uniforms: {
+        uD: { value: 0 },
+        uAboutBox: { value: aboutBox },
+        uTime: { value: 0 },
+        uDpr: { value: 1 },
+        uCandle: { value: new THREE.Vector3() },
+      },
+    })
+    return { g, m }
+  }, [about, aboutBox])
+
   useEffect(() => {
     // The bake lives only on the GPU: paint it again if a remount disposed it.
     bakeParchment(gl, bake)
@@ -200,13 +245,20 @@ function Scene({ layout, progress, ptr, hover, overlay, reduced }: SceneProps) {
       tex.note.dispose()
       dust.g.dispose()
       dust.m.dispose()
+      tex.ab.dispose()
+      sand.g.dispose()
+      sand.m.dispose()
     }
-  }, [gl, bake, rollGeo, rollMat, paperMat, paperGeo, tex, dust])
+  }, [gl, bake, rollGeo, rollMat, paperMat, paperGeo, tex, dust, sand])
 
   // Per-frame state that must not trigger React renders.
   const st = useRef({
     sp: reduced ? 1 : 0,
-    W: reduced ? 1 : 0,
+    W: 0,
+    D: 0,
+    gust: 0,
+    tkFade: 1,
+    wind: 0,
     hist: [] as [number, number][],
     lastW: 0,
     idle: 0,
@@ -268,10 +320,40 @@ function Scene({ layout, progress, ptr, hover, overlay, reduced }: SceneProps) {
     const open = ease(range(sp, OPEN[0], OPEN[1]))
     const fall = range(sp, FALL[0], FALL[1])
     const wTarget = range(sp, WRITE[0], WRITE[1])
-    // Ink never un-writes: once written it stays.
-    if (wTarget > s.W) s.W = Math.min(wTarget, s.W + dt * WRITE_MAX_RATE)
-    if (reduced) s.W = 1
+
+    // The wind: follows the scroll both ways, but never faster than a real gust.
+    // A small dead zone around the trigger so a tiny scroll does not flip it back and forth.
+    if (p > BLOW_AT + 0.01) s.gust = 1
+    else if (p < BLOW_AT - 0.01) s.gust = 0
+    const dGoal = s.gust
+    const rate = (reduced ? 3 : 1 / BLOW_TIME) * dt
+    s.D += THREE.MathUtils.clamp(dGoal - s.D, -rate, rate)
+    const blowing = s.D > 0.001 && s.D < 0.999
+    s.wind += ((blowing ? 1 : 0) - s.wind) * (1 - Math.exp(-dt * 3))
+
+    // The quill writes only on clean paper. If the letter comes back (scrolling up),
+    // the toolkit ink fades away first and the writing starts over next time.
+    if (s.D < 0.999) {
+      if (s.W > 0) {
+        s.tkFade -= dt / 0.45
+        if (s.tkFade <= 0) {
+          s.W = 0
+          s.hist.length = 0
+          s.tkFade = 1
+        }
+      }
+    } else if (wTarget > s.W) {
+      // Ink never un-writes while the paper stays clean.
+      s.W = reduced ? 1 : Math.min(wTarget, s.W + dt * WRITE_MAX_RATE)
+    }
     const W = s.W
+    u.uD.value = s.D
+    u.uTkFade.value = s.tkFade
+    u.uWind.value = s.wind
+    u.uTime.value = t
+    sand.m.uniforms.uD.value = s.D
+    sand.m.uniforms.uTime.value = t
+    sand.m.uniforms.uDpr.value = state.gl.getPixelRatio()
 
     // wet ink dries ~1.2 s after the quill passes
     s.hist.push([t, W])
@@ -369,6 +451,7 @@ function Scene({ layout, progress, ptr, hover, overlay, reduced }: SceneProps) {
     candle.current.intensity = 5 * flick
     dust.m.uniforms.uCandle.value.copy(s.candle)
     dust.m.uniforms.uTime.value = t
+    sand.m.uniforms.uCandle.value.copy(s.candle)
     dust.m.uniforms.uDpr.value = state.gl.getPixelRatio()
 
     // key light and camera in sheet space
@@ -385,8 +468,8 @@ function Scene({ layout, progress, ptr, hover, overlay, reduced }: SceneProps) {
     u.uLiftP.value.copy(s.liftP)
 
     // ---- hover: flourish + margin note (after the writing is done)
-    const live = W >= 1 && open > 0.98
-    if (overlay.current) overlay.current.dataset.live = live ? '1' : '0'
+    const live = W >= 1 && open > 0.98 && s.D >= 0.999
+    if (overlay.current) overlay.current.dataset.phase = live ? 'toolkit' : open > 0.98 && s.D < 0.02 ? 'about' : ''
     const hv = s.hov
     const want = live ? hover.current : -1
     if (want >= 0 && want !== hv.i) {
@@ -421,7 +504,7 @@ function Scene({ layout, progress, ptr, hover, overlay, reduced }: SceneProps) {
     const tip = s.tipT
     let snap = false
     let lift = 0
-    if (open < 0.97) {
+    if (open < 0.97 || s.D < 0.999) {
       tip.x = PW * 0.8
       tip.y = 2.3
       tip.z = 2.8
@@ -532,6 +615,7 @@ function Scene({ layout, progress, ptr, hover, overlay, reduced }: SceneProps) {
         <primitive object={seal.group} />
         <primitive object={quill} />
         <points geometry={dust.g} material={dust.m} renderOrder={3} />
+        {!reduced && <points geometry={sand.g} material={sand.m} renderOrder={2} />}
       </group>
     </>
   )
@@ -539,10 +623,12 @@ function Scene({ layout, progress, ptr, hover, overlay, reduced }: SceneProps) {
 
 function Overlay({
   layout,
+  about,
   hover,
   elRef,
 }: {
   layout: InkLayout
+  about: AboutLayout
   hover: MutableRefObject<number>
   elRef: RefObject<HTMLDivElement>
 }) {
@@ -553,11 +639,29 @@ function Overlay({
       className="ink-overlay absolute left-0 top-0"
       style={{ width: TW, height: TH, transformOrigin: '0 0', visibility: 'hidden' }}
     >
+      {about.runs.map((r, i) => (
+        <span
+          key={`a${i}`}
+          className="ab"
+          style={{
+            position: 'absolute',
+            left: r.x,
+            top: r.base - r.ascent,
+            fontFamily: r.family,
+            fontStyle: r.italic ? 'italic' : 'normal',
+            fontSize: r.size,
+            lineHeight: `${r.ascent + r.descent}px`,
+            whiteSpace: 'nowrap',
+          }}
+        >
+          {r.text}
+        </span>
+      ))}
       {layout.lines.map((l, i) =>
         l.kind === 'divider' ? null : (
           <span
             key={i}
-            className={l.kind === 'item' ? 'ink-item' : undefined}
+            className={l.kind === 'item' ? 'tk ink-item' : 'tk'}
             style={{
               position: 'absolute',
               left: l.x,
@@ -594,7 +698,7 @@ export default function ScrollScene({
   active: boolean
   reduced: boolean
 }) {
-  const [layout, setLayout] = useState<InkLayout | null>(null)
+  const [layout, setLayout] = useState<{ ink: InkLayout; about: AboutLayout } | null>(null)
   const ptr = useRef<Ptr>({ x: 0, y: 0, inside: false })
   const hover = useRef(-1)
   const overlay = useRef<HTMLDivElement>(null)
@@ -605,7 +709,7 @@ export default function ScrollScene({
     loadInkFonts()
       .catch(() => undefined)
       .then(() => {
-        if (!dead) setLayout(buildInkLayout())
+        if (!dead) setLayout({ ink: buildInkLayout(), about: buildAboutLayout() })
       })
     return () => {
       dead = true
@@ -641,9 +745,19 @@ export default function ScrollScene({
         style={{ pointerEvents: 'none' }}
         aria-hidden="true"
       >
-        {layout && <Scene layout={layout} progress={progress} ptr={ptr} hover={hover} overlay={overlay} reduced={reduced} />}
+        {layout && (
+          <Scene
+            layout={layout.ink}
+            about={layout.about}
+            progress={progress}
+            ptr={ptr}
+            hover={hover}
+            overlay={overlay}
+            reduced={reduced}
+          />
+        )}
       </Canvas>
-      {layout && <Overlay layout={layout} hover={hover} elRef={overlay} />}
+      {layout && <Overlay layout={layout.ink} about={layout.about} hover={hover} elRef={overlay} />}
     </div>
   )
 }

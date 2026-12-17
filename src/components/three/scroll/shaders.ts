@@ -1,4 +1,4 @@
-import { MAX_LINES } from './ink'
+import { MAX_LINES, TH, TW } from './ink'
 
 const NOISE = /* glsl */ `
 float h21(vec2 p){ p = fract(p * vec2(233.34, 851.73)); p += dot(p, p + 23.45); return fract(p.x * p.y); }
@@ -10,6 +10,19 @@ float fbm(vec2 p){
   float s = 0., a = .5;
   for (int i = 0; i < 6; i++) { s += a * vn(p); p = mat2(1.6, 1.2, -1.2, 1.6) * p + 7.3; a *= .5; }
   return s;
+}
+`
+
+// Where and when each bit of the About letter turns to sand. The ink shader and the
+// sand particles use the same rule, so every grain leaves exactly where the ink goes.
+const DISSOLVE = /* glsl */ `
+uniform vec4 uAboutBox;
+uniform float uD;
+const float LIFE = 0.5;
+float thrAt(vec2 p){
+  float xn = (p.x - uAboutBox.x) / (uAboutBox.z - uAboutBox.x);
+  float yn = (p.y - uAboutBox.y) / (uAboutBox.w - uAboutBox.y);
+  return clamp(xn * 0.62 + (1. - yn) * 0.08 + fbm(p * 2.4 + 3.) * 0.36 - 0.1, 0., 1.);
 }
 `
 
@@ -64,7 +77,7 @@ void main(){
 `
 
 export const paperVertex = /* glsl */ `
-uniform float uH, uLift;
+uniform float uH, uLift, uWind, uTime;
 uniform vec2 uLiftP, uSize;
 varying vec2 vUv;
 varying vec3 vL;
@@ -76,7 +89,8 @@ float disp(vec2 p){
   float curl = pow(1. - smoothstep(0.0, 0.45, ex), 2.) * 0.07;
   vec2 d = p - uLiftP;
   float lift = uLift * exp(-dot(d, d) / 0.35);
-  return (0.03 * w + lift) * vis + curl * smoothstep(0., 0.3, uH - abs(p.y));
+  float gust = uWind * (0.03 * sin(p.x * 2.2 - uTime * 5.5 + p.y * 0.8) + 0.015 * sin(p.x * 4.7 - uTime * 8.3 - p.y * 1.7));
+  return (0.03 * w + lift + gust) * vis + curl * smoothstep(0., 0.3, uH - abs(p.y));
 }
 void main(){
   vUv = uv;
@@ -92,7 +106,8 @@ void main(){
 `
 
 export const paperFragment = /* glsl */ `
-uniform sampler2D uBake, uInk, uIdx, uNote;
+uniform sampler2D uBake, uInk, uIdx, uNote, uAbout;
+uniform float uTkFade;
 uniform vec4 uLine[${MAX_LINES}];
 uniform vec2 uSize, uTexel;
 uniform float uH, uR, uWrite, uDry;
@@ -108,6 +123,7 @@ varying vec2 vUv;
 varying vec3 vL;
 varying vec3 vN;
 ${NOISE}
+${DISSOLVE}
 
 float segD(vec2 p, vec2 a, vec2 b, out float s){
   vec2 pa = p - a, ba = b - a;
@@ -146,6 +162,21 @@ void main(){
     inkA = ik.r * rev * dens;
     redA = ik.g * rev * dens;
     wet = smoothstep(uDry - 0.0004, uDry + 0.003, t) * rev;
+    inkA *= uTkFade;
+    redA *= uTkFade;
+  }
+
+  // ---- the About letter, until the wind takes it
+  float sandK = 0.;
+  vec2 ab = texture2D(uAbout, vUv).rg;
+  if (ab.r + ab.g > 0.003) {
+    float e = thrAt(vL.xy) - uD * (1. + LIFE);
+    float crumb = smoothstep(0., 0.035, e);
+    float grain = h21(floor(vUv * vec2(${TW.toFixed(1)}, ${TH.toFixed(1)}) / 2.));
+    float keep = smoothstep(0., 0.003, e) * step(grain, crumb * 1.02 - 0.01);
+    inkA = max(inkA, ab.r * keep);
+    redA = max(redA, ab.g * keep);
+    sandK = (1. - crumb) * keep;
   }
 
   // ---- hover flourish under an item
@@ -158,7 +189,7 @@ void main(){
       float df = uUL.w * (0.55 * PI * cos(s * PI) - 0.35 * (2. * PI * cos(s * 2. * PI) * (1. - s) - sin(s * 2. * PI))) / span;
       float d = abs(vL.y - f) / sqrt(1. + df * df);
       float th = 0.012 * (0.2 + 0.8 * pow(sin(s * PI), 0.5)) * (1. + 0.7 * clamp(-df * 4., 0., 1.));
-      float a = (1. - smoothstep(th * 0.45, th, d)) * uULs.y;
+      float a = (1. - smoothstep(th * 0.45, th, d)) * uULs.y * uTkFade;
       redA = max(redA, a);
       wet = max(wet, a * (1. - uULs.z));
     }
@@ -170,7 +201,7 @@ void main(){
     vec2 nb = (vL.xy - uNoteBox.xy) / (uNoteBox.zw - uNoteBox.xy);
     if (nb.x > 0. && nb.x < 1. && nb.y > 0. && nb.y < 1.) {
       float a = texture2D(uNote, nb).a;
-      noteA = a * clamp((uNoteS.x - nb.x) / 0.04, 0., 1.) * uNoteS.y * 0.9;
+      noteA = a * clamp((uNoteS.x - nb.x) / 0.04, 0., 1.) * uNoteS.y * 0.9 * uTkFade;
     }
   }
 
@@ -209,6 +240,7 @@ void main(){
   float tot = clamp(inkA + redA, 0., 1.);
   float rr = redA / max(inkA + redA, 1e-3);
   vec3 ic = mix(mix(inkDry, inkWet, wet), mix(redDry, redWet, wet), rr);
+  ic = mix(ic, vec3(0.16, 0.1, 0.055), sandK * 0.5); // ink loosening into sand
   col = mix(col, ic * baseLight, clamp(tot * 1.15, 0., 0.97));
   col = mix(col, vec3(0.2, 0.11, 0.06) * baseLight, noteA);
 
@@ -249,5 +281,57 @@ void main(){
   vec2 c = gl_PointCoord - 0.5;
   float a = smoothstep(0.5, 0.0, length(c));
   gl_FragColor = vec4(vec3(1.0, 0.78, 0.5) * a * vA * 0.55, 1.);
+}
+`
+
+export const sandVertex = /* glsl */ `
+attribute vec3 aSeed;
+uniform float uTime, uDpr;
+uniform vec3 uCandle;
+varying float vA;
+varying vec3 vCol;
+${NOISE}
+${DISSOLVE}
+void main(){
+  vec2 home = position.xy;
+  float a = (uD * (1. + LIFE) - thrAt(home)) / LIFE;
+  if (a <= 0. || a >= 1.) { gl_Position = vec4(2., 2., 2., 1.); gl_PointSize = 0.; return; }
+  float dust = aSeed.z;
+  float tt = a * mix(1.0, 1.6, dust);
+  vec3 p = vec3(home, 0.004);
+  // The gust blows left to right and up off the sheet: grains skip low and sink,
+  // fine dust rises, curls and drifts towards you.
+  float sp = mix(0.7, 1.4, aSeed.x);
+  p.x += (tt * 2.3 + tt * tt * 4.8) * sp;
+  p.y += tt * mix(0.15, 1.1, dust) + (aSeed.y - 0.5) * tt * 1.7 - (1. - dust) * tt * tt * 1.1;
+  p.z += tt * mix(0.5, 2.2, dust) * (0.35 + aSeed.x);
+  float ph = uTime * 0.8;
+  p.x += sin(home.y * 3.1 + tt * 5. + ph + aSeed.y * 6.28) * 0.22 * tt;
+  p.y += cos(home.x * 2.7 + tt * 4.3 - ph + aSeed.x * 6.28) * 0.28 * tt * (0.4 + dust);
+  p.z += sin(home.x * 1.9 + tt * 3.1 + ph) * 0.18 * tt;
+
+  vec3 ink = vec3(0.02, 0.015, 0.012);
+  vec3 sand = mix(vec3(0.2, 0.12, 0.06), vec3(0.8, 0.66, 0.46), dust);
+  float d = length(p - uCandle);
+  float light = 0.8 + 1.2 * exp(-d * d * 0.3);
+  vCol = mix(ink, sand, smoothstep(0.0, 0.3, a)) * mix(1., light, dust);
+  vA = smoothstep(0., 0.03, a) * (1. - smoothstep(0.4, 1., a)) * mix(0.95, 0.45, dust);
+
+  vec4 mv = modelViewMatrix * vec4(p, 1.);
+  gl_PointSize = mix(1.6 + aSeed.y * 1.5, 0.9 + aSeed.y * 1.1, dust) * uDpr * (11.5 / -mv.z);
+  gl_Position = projectionMatrix * mv;
+}
+`
+
+export const sandFragment = /* glsl */ `
+varying float vA;
+varying vec3 vCol;
+void main(){
+  float d = length(gl_PointCoord - 0.5);
+  float a = smoothstep(0.5, 0.12, d) * vA;
+  if (a < 0.01) discard;
+  gl_FragColor = vec4(vCol, a);
+  #include <tonemapping_fragment>
+  #include <colorspace_fragment>
 }
 `

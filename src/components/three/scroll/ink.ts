@@ -18,9 +18,9 @@ export const PX = TW / PW // canvas px per world unit
 
 export const MAX_LINES = 40
 
-const F_TITLE = '"Pinyon Script"'
-const F_BODY = '"IM Fell English"'
-const F_CAPS = '"IM Fell English SC"'
+export const F_TITLE = '"Pinyon Script"'
+export const F_BODY = '"IM Fell English"'
+export const F_CAPS = '"IM Fell English SC"'
 
 export type LineKind = 'title' | 'sub' | 'divider' | 'heading' | 'item'
 
@@ -66,7 +66,7 @@ export async function loadInkFonts() {
   ])
 }
 
-function drawDivider(ctx: CanvasRenderingContext2D, cx: number, cy: number) {
+export function drawDivider(ctx: CanvasRenderingContext2D, cx: number, cy: number) {
   ctx.strokeStyle = '#fff'
   ctx.fillStyle = '#fff'
   ctx.lineCap = 'round'
