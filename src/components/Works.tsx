@@ -170,7 +170,7 @@ function PageViewer({ project }: { project: Project }) {
   )
 }
 
-function ProjectModal({ project, onClose }: { project: Project | null; onClose: () => void }) {
+export function ProjectModal({ project, onClose }: { project: Project | null; onClose: () => void }) {
   useEffect(() => {
     if (!project) return
     const onKey = (e: KeyboardEvent) => e.key === 'Escape' && onClose()
