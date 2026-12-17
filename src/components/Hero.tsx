@@ -8,7 +8,6 @@ export const NAV_ITEMS = [
   { label: 'Work', href: '#works' },
   { label: 'Case studies', href: '#impact' },
   { label: 'AI demo', href: '#ai-demo' },
-  { label: 'System', href: '#system' },
   { label: 'Contact', href: '#contact' },
 ]
 

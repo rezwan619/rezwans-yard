@@ -3,7 +3,6 @@ import Stats from './components/Stats'
 import WorksGallery from './components/works/WorksGallery'
 import Impact from './components/Impact'
 import AIDemo from './components/AIDemo'
-import Playground from './components/Playground'
 import Process from './components/Process'
 import BuiltWithClaude from './components/BuiltWithClaude'
 import Toolkit from './components/Toolkit'
@@ -20,7 +19,6 @@ export default function App() {
       <WorksGallery />
       <Impact />
       <AIDemo />
-      <Playground />
       <div id="process">
         <Process />
       </div>
