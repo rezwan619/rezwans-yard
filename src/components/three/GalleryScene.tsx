@@ -13,15 +13,17 @@ import { PROJECTS } from '../../data/projects'
 const HW = 4.2 // half width of the hall
 const HH = 4.6 // ceiling height
 const Z0 = 7
-const Z1 = -40
 const PIC_W = 3.2
 const PIC_H = PIC_W / (1200 / 825)
 const PIC_Y = 2.35
 const frameZ = (i: number) => -4 - i * 6.5
 const side = (i: number) => (i % 2 === 0 ? -1 : 1) // -1 left wall, 1 right wall
-const END_Z = -37.8
+// the hall grows with the number of paintings
+const END_Z = frameZ(PROJECTS.length - 1) - 7.8
+const Z1 = END_Z - 2.2
 const CAM_START = 5
-const CAM_END = -32.5
+const CAM_END = END_Z + 5.3
+const WASH_Z = Array.from({ length: Math.ceil((2 - END_Z) / 10) }, (_, k) => 2 - k * 10)
 export const FIGMA_URL =
   'https://www.figma.com/design/75wfIuNcOhQWAjq9f75Pa2/Design-Share?node-id=278-5654&t=Wg43rTOF3J7AhuE8-1'
 
@@ -263,7 +265,7 @@ function Hall({ mats }: { mats: ReturnType<typeof useMats> }) {
         </mesh>
       ))}
       {/* soft wash of light down the hall */}
-      {[2, -8, -18, -28].map((z) => (
+      {WASH_Z.map((z) => (
         <pointLight key={z} position={[0, HH - 0.4, z]} intensity={12} distance={16} decay={2} color="#ffd2a0" />
       ))}
       {/* walls */}
@@ -364,7 +366,7 @@ function EndPiece({
 /* ---------- camera walk ---------- */
 
 /*
- * The walk has 7 stops: the entrance, one in front of each painting, and the end wall.
+ * The walk stops at the entrance, in front of each painting, and at the end wall.
  * Scroll moves between stops, and the camera rests at each stop for a while,
  * so a painting stays still while you look at it.
  */

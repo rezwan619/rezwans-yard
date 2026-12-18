@@ -1,6 +1,6 @@
 /*
  * Project write-ups.
- * DRAFT: "brief" and "designed" describe what is visible in each design.
+ * DRAFT: "brief", "designed" and "year" describe what is visible in each design.
  * Rezwan to confirm or correct each one, and to add "role" and "outcome"
  * (real numbers only). Empty fields are hidden on the site.
  */
@@ -11,7 +11,7 @@ export interface Project {
   year: string
   cover: string
   full: string
-  pdf: string
+  pdf?: string
   brief: string
   designed: string[]
   role?: string
@@ -20,37 +20,67 @@ export interface Project {
 
 export const PROJECTS: Project[] = [
   {
-    id: 'p1',
-    title: 'Urban Umbrella',
-    category: 'Infrastructure · Brand site',
+    id: 'snaap',
+    title: 'SNAAP',
+    category: 'E-commerce · Camera store',
     year: '2026',
-    cover: '/work/p1-cover.webp',
-    full: '/work/p1-full.webp',
-    pdf: '/p1.pdf',
+    cover: '/work/snaap-cover.webp',
+    full: '/work/snaap-full.webp',
     brief:
-      'A brand site for a company that turns construction scaffolding into urban architecture. The site had to make an infrastructure product feel premium, and prove it beats the old way.',
+      'An online store for cameras, lenses and gear. It had to sell like a store, but feel like the memories people make with a camera.',
     designed: [
-      'Editorial hero and brand story',
-      'Proof band with key numbers',
-      'Side-by-side comparison against traditional sheds',
-      'Project portfolio and client roster',
+      'Warm, editorial hero with one clear action',
+      'Shop by category, from first camera to full kit',
+      'A "Cameras that tell a story" moment built around a dated photo',
+      'Bestsellers with ratings, sale prices and quick add to cart',
     ],
   },
   {
-    id: 'p2',
-    title: 'Eight Strands Literacy',
-    category: 'Education · Platform site',
-    year: '2025',
-    cover: '/work/p2-cover.webp',
-    full: '/work/p2-full.webp',
-    pdf: '/p2.pdf',
+    id: 'claritymd',
+    title: 'ClarityMD',
+    category: 'E-commerce · Supplements',
+    year: '2026',
+    cover: '/work/claritymd-cover.webp',
+    full: '/work/claritymd-full.webp',
     brief:
-      'A platform site for a literacy organisation that serves schools, districts and funders. Three different audiences had to find their own path quickly.',
+      'A store for a range of daily supplements. Shoppers had to find the right formula for how they feel, without reading every label.',
     designed: [
-      'Audience-based navigation into solutions',
-      'Problem-to-solution content structure',
-      'Testimonials and FAQ to answer objections',
-      'One clear call to action, repeated with intent',
+      'A "What would you like to feel better?" goal picker',
+      'Buy box with bundles, subscribe and save, and free gifts',
+      'Side-by-side comparison against other brands',
+      'Video reviews and results after 30 days',
+    ],
+  },
+  {
+    id: 'serene',
+    title: 'Serene Herbs',
+    category: 'E-commerce · Herbal wellness',
+    year: '2026',
+    cover: '/work/serene-cover.webp',
+    full: '/work/serene-full.webp',
+    brief:
+      'A store and ad set for a herbal wellness brand. People had to start from what bothers them and land on the right product fast.',
+    designed: [
+      'Shop by concern: "Start with what\'s bothering you"',
+      'A short quiz to find the right formula',
+      'Buy 2 Get 1 offer with a clear guarantee',
+      'Social ads with AI-made product imagery',
+    ],
+  },
+  {
+    id: 'stepprs',
+    title: 'Stepprs',
+    category: 'E-commerce · Comfort insoles',
+    year: '2025',
+    cover: '/work/stepprs-cover.webp',
+    full: '/work/stepprs-full.webp',
+    brief:
+      'A store for comfort insoles. A simple product had to earn trust quickly and push shoppers to the right kit.',
+    designed: [
+      'Bold product hero with proof right under it',
+      '"Find the relief that fits you" product range',
+      'Video reviews from real customers',
+      'Bundles, guarantee and FAQ to remove doubt',
     ],
   },
   {
@@ -71,37 +101,20 @@ export const PROJECTS: Project[] = [
     ],
   },
   {
-    id: 'p4',
-    title: 'PineX',
-    category: 'Trading · Web app + pricing',
-    year: '2026',
-    cover: '/work/p4-cover.webp',
-    full: '/work/p4-full.webp',
-    pdf: '/p4.pdf',
-    brief:
-      'A site for a prop-trading firm with funded accounts. Traders needed to compare plans, prices and rules without friction, then start checkout.',
-    designed: [
-      'Interactive account and pricing configurator',
-      'Plain-language rules section',
-      'Competitor comparison table',
-      'Social proof and reviews',
-    ],
-  },
-  {
-    id: 'p5',
-    title: 'Block Horizon',
-    category: 'Crypto · Analytics product',
+    id: 'p2',
+    title: 'Eight Strands Literacy',
+    category: 'Education · Platform site',
     year: '2025',
-    cover: '/work/p5-cover.webp',
-    full: '/work/p5-full.webp',
-    pdf: '/p5.pdf',
+    cover: '/work/p2-cover.webp',
+    full: '/work/p2-full.webp',
+    pdf: '/p2.pdf',
     brief:
-      'A product site for a Bitcoin analytics tool. Dense charts and data had to feel approachable for serious researchers.',
+      'A platform site for a literacy organisation that serves schools, districts and funders. Three different audiences had to find their own path quickly.',
     designed: [
-      'Product-first hero with live-style UI',
-      'Metrics and chart showcase',
-      'Three-step onboarding story',
-      'Feature suite overview',
+      'Audience-based navigation into solutions',
+      'Problem-to-solution content structure',
+      'Testimonials and FAQ to answer objections',
+      'One clear call to action, repeated with intent',
     ],
   },
 ]

@@ -117,7 +117,8 @@ function Hall() {
       ref={ref}
       id="works"
       aria-labelledby="works-title"
-      className="relative bg-[#070605] h-[700svh] border-t border-white/5"
+      className="relative bg-[#070605] border-t border-white/5"
+      style={{ height: `${STOPS * 100}svh` }}
     >
       <div
         className="sticky top-0 h-[100svh] min-h-[640px] w-full overflow-hidden"
@@ -187,8 +188,8 @@ function Hall() {
               Shipped work.
             </h2>
             <p className="text-gray-300/80 text-sm md:text-base mt-5 max-w-md leading-relaxed">
-              Product sites and web apps for fintech, trading, SaaS and education. Walk the hall and open any
-              piece to scroll the full design.
+              Online stores, product sites and AI products. Walk the hall and open any piece to scroll the full
+              design.
             </p>
             <button
               onClick={() => goTo(1)}

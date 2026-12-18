@@ -245,14 +245,16 @@ export function ProjectModal({ project, onClose }: { project: Project | null; on
                 </>
               )}
 
-              <a
-                href={project.pdf}
-                target="_blank"
-                rel="noreferrer"
-                className="mt-8 inline-flex items-center gap-1.5 text-primary text-xs border border-white/15 rounded-full px-3 py-1.5 hover:bg-white/5"
-              >
-                Open full-resolution file <ArrowUpRight className="w-3.5 h-3.5" />
-              </a>
+              {project.pdf && (
+                <a
+                  href={project.pdf}
+                  target="_blank"
+                  rel="noreferrer"
+                  className="mt-8 inline-flex items-center gap-1.5 text-primary text-xs border border-white/15 rounded-full px-3 py-1.5 hover:bg-white/5"
+                >
+                  Open full-resolution file <ArrowUpRight className="w-3.5 h-3.5" />
+                </a>
+              )}
             </aside>
             <div className="flex-1 min-h-0 p-3 sm:p-5">
               <PageViewer project={project} />
@@ -280,8 +282,8 @@ export default function Works() {
             ]}
           />
           <p className="text-gray-400 text-sm md:text-base mt-4 max-w-md">
-            Product sites and web apps for fintech, trading, SaaS and education. Open
-            one to scroll the full design.
+            Online stores, product sites and AI products. Open one to scroll the full
+            design.
           </p>
         </div>
 
