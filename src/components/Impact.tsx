@@ -49,18 +49,18 @@ export default function Impact() {
       >
         <div className="noise-overlay absolute inset-0 opacity-[0.2] mix-blend-overlay pointer-events-none" />
 
-        <div className="relative px-5 sm:px-10 md:px-14 pt-16 md:pt-24 pb-10 md:pb-14">
+        <div className="relative px-5 sm:px-10 md:px-14 pt-12 md:pt-16 pb-8 md:pb-10">
           {/* header */}
-          <div className="grid lg:grid-cols-12 gap-8 items-end mb-12 md:mb-16">
+          <div className="grid lg:grid-cols-12 gap-8 items-end mb-10 md:mb-12">
             <div className="lg:col-span-8">
               <Marker>Case studies</Marker>
-              <h2 className="mt-6 text-[13vw] md:text-[6.4vw] xl:text-[6rem] leading-[0.88] tracking-[-0.045em]">
+              <h2 className="mt-5 text-[11vw] md:text-[4.6vw] xl:text-[4.5rem] leading-[0.88] tracking-[-0.045em]">
                 Problem. Process.
                 <br />
                 <span className="font-serif italic tracking-[-0.02em]">Result.</span>
               </h2>
             </div>
-            <p className="lg:col-span-4 text-base md:text-lg text-[#E1E0CC]/80 leading-snug max-w-sm lg:justify-self-end">
+            <p className="lg:col-span-4 text-base text-[#E1E0CC]/80 leading-snug max-w-xs lg:justify-self-end">
               Four problems I solve again and again. Open one to see how, and what it changed.
             </p>
           </div>
@@ -91,20 +91,20 @@ export default function Impact() {
                       className="absolute inset-0 bg-[#E1E0CC] origin-bottom scale-y-0 group-hover:scale-y-100 transition-transform duration-500 ease-[cubic-bezier(0.22,1,0.36,1)]"
                     />
                     <span
-                      className={`relative grid grid-cols-12 items-center gap-4 py-7 md:py-9 px-1 md:px-4 transition-[opacity,color] duration-300 group-hover:text-[#8A2212] ${
+                      className={`relative grid grid-cols-12 items-center gap-4 py-5 md:py-6 px-1 md:px-4 transition-[opacity,color] duration-300 group-hover:text-[#8A2212] ${
                         dim ? 'opacity-45' : 'opacity-100'
                       }`}
                     >
                       <span className="col-span-2 md:col-span-1 font-mono text-sm text-[#E1E0CC]/60 transition-colors duration-300 group-hover:text-[#8A2212]/70">{pad(k + 1)}</span>
-                      <span className="col-span-10 md:col-span-7 flex flex-col gap-2">
-                        <span className="text-3xl md:text-5xl leading-[0.95] tracking-[-0.035em] transition-transform duration-500 group-hover:translate-x-2">
+                      <span className="col-span-10 md:col-span-7 flex flex-col gap-1.5">
+                        <span className="text-2xl md:text-[2.5rem] leading-[1] tracking-[-0.03em] transition-transform duration-500 group-hover:translate-x-2">
                           {c.title}
                         </span>
                         <span className="text-sm md:text-base text-[#E1E0CC]/65 transition-colors duration-300 group-hover:text-[#8A2212]/75">{c.tab}</span>
                       </span>
                       <span className="col-span-10 col-start-3 md:col-start-auto md:col-span-4 flex items-center justify-start md:justify-end gap-5">
-                        <span className="flex flex-col items-start md:items-end gap-2">
-                          <span className="font-serif italic text-5xl md:text-7xl leading-none tracking-[-0.02em]">{c.metric}</span>
+                        <span className="flex flex-col items-start md:items-end gap-1.5">
+                          <span className="font-serif italic text-4xl md:text-[3.5rem] leading-none tracking-[-0.02em]">{c.metric}</span>
                           <span className="text-sm text-[#E1E0CC]/65 transition-colors duration-300 group-hover:text-[#8A2212]/75">{c.metricShort}</span>
                         </span>
                         <motion.span
@@ -128,7 +128,7 @@ export default function Impact() {
                         transition={{ duration: 0.6, ease }}
                         className="overflow-hidden"
                       >
-                        <div className="grid md:grid-cols-12 gap-10 md:gap-8 px-1 md:px-4 pt-2 pb-12 md:pb-16">
+                        <div className="grid md:grid-cols-12 gap-10 md:gap-8 px-1 md:px-4 pt-1 pb-10 md:pb-12">
                           {/* the problem */}
                           <motion.div
                             initial={{ y: 16, opacity: 0 }}
@@ -137,8 +137,8 @@ export default function Impact() {
                             className="md:col-span-4 md:col-start-2"
                           >
                             <Marker>The problem</Marker>
-                            <p className="mt-4 text-lg md:text-xl leading-snug">{c.problem}</p>
-                            <p className="mt-6 text-sm text-[#E1E0CC]/65 leading-relaxed">
+                            <p className="mt-4 text-base md:text-lg leading-snug">{c.problem}</p>
+                            <p className="mt-5 text-sm text-[#E1E0CC]/65 leading-relaxed">
                               {c.meta.find((m) => m.label === 'Role')?.value} ·{' '}
                               {c.meta.find((m) => m.label === 'Platform')?.value} ·{' '}
                               {c.meta.find((m) => m.label === 'Timeline')?.value}
@@ -157,7 +157,7 @@ export default function Impact() {
                               {c.steps.map((s, n) => (
                                 <li
                                   key={s.title}
-                                  className="flex items-baseline gap-3 py-2.5 border-b border-[#E1E0CC]/15 last:border-0 text-base"
+                                  className="flex items-baseline gap-3 py-2 border-b border-[#E1E0CC]/15 last:border-0 text-base"
                                 >
                                   <span className="font-mono text-sm text-[#E1E0CC]/55">{n + 1}</span>
                                   {s.title}
@@ -174,9 +174,9 @@ export default function Impact() {
                             className="md:col-span-4"
                           >
                             <Marker>The result</Marker>
-                            <p className="mt-4 text-lg md:text-xl leading-snug">{c.outcome}</p>
-                            <blockquote className="mt-8 rounded-2xl bg-black/85 p-6 md:p-7">
-                              <p className="font-serif italic text-2xl md:text-[1.7rem] leading-[1.2] tracking-[-0.01em]">
+                            <p className="mt-4 text-base md:text-lg leading-snug">{c.outcome}</p>
+                            <blockquote className="mt-6 rounded-2xl bg-black/85 p-5 md:p-6">
+                              <p className="font-serif italic text-xl md:text-[1.4rem] leading-[1.25] tracking-[-0.01em]">
                                 “{c.insight}”
                               </p>
                             </blockquote>
