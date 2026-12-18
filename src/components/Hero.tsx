@@ -7,7 +7,6 @@ const BustScene = lazy(() => import('./three/BustScene'))
 export const NAV_ITEMS = [
   { label: 'Work', href: '#works' },
   { label: 'Case studies', href: '#impact' },
-  { label: 'AI demo', href: '#ai-demo' },
   { label: 'Contact', href: '#contact' },
 ]
 

@@ -13,7 +13,6 @@ const LINKS = [
 const NAV = [
   { label: 'Work', href: '#works' },
   { label: 'Case studies', href: '#impact' },
-  { label: 'AI demo', href: '#ai-demo' },
   { label: 'Process', href: '#process' },
 ]
 
