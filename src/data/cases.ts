@@ -13,6 +13,8 @@ export interface CaseStudy {
   title: string
   metric: string
   metricLabel: string
+  /** A two or three word label shown under the big number. */
+  metricShort: string
   context: string
   meta: { label: string; value: string }[]
   problem: string
@@ -28,6 +30,7 @@ export const CASES: CaseStudy[] = [
     tab: 'Conversion',
     title: 'Turning mobile visitors into buyers',
     metric: '+8%',
+    metricShort: 'conversion lift',
     metricLabel: 'landing-page conversion rate, A/B tested',
     context: 'DTC brands, mobile-first traffic',
     meta: [
@@ -69,6 +72,7 @@ export const CASES: CaseStudy[] = [
     tab: 'Design systems',
     title: 'Making every new site faster to build',
     metric: '~40%',
+    metricShort: 'faster to build',
     metricLabel: 'faster production for each new site',
     context: 'Consumer and SaaS websites and mobile',
     meta: [
@@ -106,6 +110,7 @@ export const CASES: CaseStudy[] = [
     tab: 'Product flows',
     title: 'Removing friction from checkout and onboarding',
     metric: '4',
+    metricShort: 'product categories',
     metricLabel: 'product categories: booking, fintech, e-commerce, digital products',
     context: 'Consumer web and mobile products for US clients',
     meta: [
@@ -143,6 +148,7 @@ export const CASES: CaseStudy[] = [
     tab: 'AI-native creative',
     title: 'Exploring creative directions in hours, not weeks',
     metric: 'AI',
+    metricShort: 'imagery and video',
     metricLabel: 'imagery and UGC-style video in the everyday workflow',
     context: 'DTC campaigns and marketing pages',
     meta: [
