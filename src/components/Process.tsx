@@ -489,14 +489,14 @@ export default function Process() {
               transition={{ duration: 0.4, ease }}
               className="grid lg:grid-cols-12"
             >
-              <div className="lg:col-span-5 p-8 sm:p-10 md:p-12 lg:border-r border-white/[0.07] flex flex-col">
+              <div className="lg:col-span-4 p-8 sm:p-10 md:p-12 lg:border-r border-white/[0.07] flex flex-col justify-center">
                 <p className="text-sm uppercase tracking-[0.18em]" style={{ color: GOLD }}>
                   {s.when}
                 </p>
                 <h3 className="display-heading text-primary text-4xl md:text-5xl mt-3">{s.title}</h3>
                 <p className="text-gray-300 text-lg md:text-xl leading-snug mt-4">{s.summary}</p>
 
-                <dl className="mt-auto pt-10 flex flex-col">
+                <dl className="mt-8 flex flex-col">
                   <div className="py-4 border-t border-white/[0.08]">
                     <dt className="text-sm text-gray-500">Me</dt>
                     <dd className="text-gray-100 text-base mt-1">{s.me}</dd>
@@ -510,7 +510,7 @@ export default function Process() {
                 </dl>
               </div>
 
-              <div className="lg:col-span-7 p-8 sm:p-10 md:p-12 border-t lg:border-t-0 border-white/[0.07] flex flex-col min-h-[520px]">
+              <div className="lg:col-span-8 p-8 sm:p-10 md:p-12 border-t lg:border-t-0 border-white/[0.07] flex flex-col min-h-[500px]">
                 <div
                   className="relative flex-1 rounded-xl p-6 md:p-8"
                   style={{
