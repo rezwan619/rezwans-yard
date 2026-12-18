@@ -42,7 +42,7 @@ export default function Impact() {
   }
 
   return (
-    <section id="impact" className="bg-black px-3 md:px-6 py-3 md:py-6">
+    <section id="impact" className="bg-black px-3 md:px-6 pt-24 md:pt-40 pb-3 md:pb-6 -scroll-mt-20 md:-scroll-mt-[8.5rem]">
       <div
         className="relative rounded-2xl md:rounded-[2rem] overflow-hidden text-[#E1E0CC]"
         style={{ background: 'radial-gradient(90% 80% at 50% 50%, #9C2A17 0%, #8A2212 55%, #721A0D 100%)' }}
