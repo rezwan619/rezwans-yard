@@ -1,15 +1,16 @@
 import { useEffect, useRef, useState } from 'react'
-import { AnimatePresence, motion, useInView, useMotionValue, useTransform } from 'framer-motion'
-import { ArrowRight, Check, Pause, Play, RotateCcw } from 'lucide-react'
+import { AnimatePresence, motion, useMotionValueEvent, useScroll, useTransform } from 'framer-motion'
+import { Check, RotateCcw } from 'lucide-react'
 import WordsPullUpMultiStyle from './WordsPullUpMultiStyle'
 import { STAGES } from '../data/process'
 
 /*
- * The process as a short film. Five stages play in order; each shows one idea,
- * who does what (me or the AI), and one simple example. All text is 14px or larger.
+ * The process, driven by scroll. The panel stays in place while you scroll,
+ * and each stretch of scrolling moves to the next of the five stages.
+ * Each stage shows one idea, who does what (me or the AI), and one simple example.
+ * All text is 14px or larger.
  */
 
-const DUR = 7000 // ms per stage while playing
 const ease = [0.22, 1, 0.36, 1] as const
 const GOLD = '#c9a04a'
 const CORAL = '#E2725B'
@@ -386,164 +387,131 @@ const ARTS = [FrameArt, ExploreArt, PrototypeArt, SystemiseArt, ShipArt]
 /* ---------- section ---------- */
 
 export default function Process() {
-  const ref = useRef<HTMLDivElement>(null)
-  const inView = useInView(ref, { margin: '-25% 0px -25% 0px' })
+  const track = useRef<HTMLDivElement>(null)
   const [i, setI] = useState(0)
-  const [playing, setPlaying] = useState(true)
-  const [hold, setHold] = useState(false)
-  const p = useMotionValue(0)
-  const fill = useTransform(p, (v) => `${Math.min(100, ((i + v) / (STAGES.length - 1)) * 100)}%`)
+  const N = STAGES.length
+  const { scrollYProgress } = useScroll({ target: track, offset: ['start start', 'end end'] })
+  const fill = useTransform(scrollYProgress, (v) => `${Math.min(100, Math.max(0, ((v * N - 0.5) / (N - 1)) * 100))}%`)
+  useMotionValueEvent(scrollYProgress, 'change', (v) => {
+    const k = Math.min(N - 1, Math.max(0, Math.floor(v * N)))
+    setI((x) => (x === k ? x : k))
+  })
   const s = STAGES[i]
   const Art = ARTS[i]
 
-  // The film: advance through the stages while the section is on screen.
-  useEffect(() => {
-    if (!playing || !inView || hold) return
-    let raf = 0
-    let last = performance.now()
-    const tick = (t: number) => {
-      const v = p.get() + (t - last) / DUR
-      last = t
-      if (v >= 1) {
-        p.set(0)
-        setI((x) => (x + 1) % STAGES.length)
-        return
-      }
-      p.set(v)
-      raf = requestAnimationFrame(tick)
-    }
-    raf = requestAnimationFrame(tick)
-    return () => cancelAnimationFrame(raf)
-  }, [playing, inView, hold, i, p])
-
-  const pick = (k: number) => {
-    setPlaying(false)
-    p.set(0)
-    setI(k)
+  // A click on the timeline scrolls to that stage.
+  const goTo = (k: number) => {
+    const el = track.current
+    if (!el) return
+    const top = el.getBoundingClientRect().top + window.scrollY
+    const run = el.offsetHeight - window.innerHeight
+    window.scrollTo({ top: top + (run * (k + 0.3)) / N, behavior: 'smooth' })
   }
 
   return (
-    <section className="bg-black py-24 md:py-32 px-4 md:px-6 border-t border-white/5">
-      <div className="max-w-7xl mx-auto" ref={ref}>
-        <div className="text-center mb-14 md:mb-16 flex flex-col items-center gap-1">
-          <WordsPullUpMultiStyle
-            className="display-heading text-3xl sm:text-4xl md:text-5xl lg:text-6xl"
-            segments={[
-              { text: 'How the', className: 'text-primary' },
-              { text: 'work', className: 'text-primary' },
-              { text: 'gets made.', className: 'text-primary' },
-            ]}
-          />
-          <p className="text-gray-400 text-base mt-4 max-w-md">
-            Five phases, AI in every one, not bolted on at the end. One designer accountable from prompt to production.
-          </p>
-        </div>
+    <section className="bg-black pt-24 md:pt-32 px-4 md:px-6 border-t border-white/5">
+      <div className="text-center mb-4 flex flex-col items-center gap-1">
+        <WordsPullUpMultiStyle
+          className="display-heading text-3xl sm:text-4xl md:text-5xl lg:text-6xl"
+          segments={[
+            { text: 'How the', className: 'text-primary' },
+            { text: 'work', className: 'text-primary' },
+            { text: 'gets made.', className: 'text-primary' },
+          ]}
+        />
+        <p className="text-gray-400 text-base mt-4 max-w-md">
+          Five phases, AI in every one, not bolted on at the end. One designer accountable from prompt to production.
+        </p>
+      </div>
 
-        {/* the timeline */}
-        <div className="relative mb-8 md:mb-10">
-          <div className="absolute left-[10%] right-[10%] top-[17px] h-px bg-white/10">
-            <motion.div className="absolute inset-y-0 left-0" style={{ width: fill, background: GOLD }} />
-          </div>
-          <ol role="tablist" aria-label="Process stages" className="relative grid grid-cols-5">
-            {STAGES.map((st, k) => {
-              const done = k < i
-              const on = k === i
-              return (
-                <li key={st.num} className="flex justify-center">
-                  <button role="tab" aria-selected={on} onClick={() => pick(k)} className="group flex flex-col items-center gap-3 px-2">
-                    <span
-                      className={`relative w-[35px] h-[35px] rounded-full border flex items-center justify-center font-mono text-sm transition-colors duration-300 ${
-                        on
-                          ? 'bg-[#c9a04a] border-[#c9a04a] text-black'
-                          : done
-                            ? 'bg-black border-[#c9a04a] text-[#c9a04a]'
-                            : 'bg-black border-white/20 text-gray-500 group-hover:border-white/50'
-                      }`}
-                    >
-                      {on && <span className="absolute inset-0 rounded-full animate-ping bg-[#c9a04a]/30" />}
-                      {k + 1}
-                    </span>
-                    <span className={`text-base md:text-lg transition-colors ${on ? 'text-primary' : 'text-gray-500 group-hover:text-gray-300'}`}>
-                      {st.title}
-                    </span>
-                  </button>
-                </li>
-              )
-            })}
-          </ol>
-        </div>
-
-        {/* the workbench */}
-        <div
-          className="relative bg-[#0d0d0d] border border-white/[0.06] rounded-2xl md:rounded-[2rem] overflow-hidden"
-          onPointerEnter={() => setHold(true)}
-          onPointerLeave={() => setHold(false)}
-        >
-          <AnimatePresence mode="wait">
-            <motion.div
-              key={s.num}
-              role="tabpanel"
-              initial={{ opacity: 0, y: 14 }}
-              animate={{ opacity: 1, y: 0 }}
-              exit={{ opacity: 0, y: -8 }}
-              transition={{ duration: 0.4, ease }}
-              className="grid lg:grid-cols-12"
-            >
-              <div className="lg:col-span-4 p-8 sm:p-10 md:p-12 lg:border-r border-white/[0.07] flex flex-col justify-center">
-                <p className="text-sm uppercase tracking-[0.18em]" style={{ color: GOLD }}>
-                  {s.when}
-                </p>
-                <h3 className="display-heading text-primary text-4xl md:text-5xl mt-3">{s.title}</h3>
-                <p className="text-gray-300 text-lg md:text-xl leading-snug mt-4">{s.summary}</p>
-
-                <dl className="mt-8 flex flex-col">
-                  <div className="py-4 border-t border-white/[0.08]">
-                    <dt className="text-sm text-gray-500">Me</dt>
-                    <dd className="text-gray-100 text-base mt-1">{s.me}</dd>
-                  </div>
-                  <div className="py-4 border-t border-white/[0.08]">
-                    <dt className="text-sm" style={{ color: CORAL }}>
-                      AI
-                    </dt>
-                    <dd className="text-gray-300 text-base mt-1">{s.ai}</dd>
-                  </div>
-                </dl>
+      <div ref={track} className="relative h-[460svh]">
+        <div className="sticky top-0 h-[100svh] min-h-[680px] flex flex-col justify-center">
+          <div className="max-w-7xl w-full mx-auto">
+            {/* the timeline, filled by scroll */}
+            <div className="relative mb-6 md:mb-8">
+              <div className="absolute left-[10%] right-[10%] top-[17px] h-px bg-white/10">
+                <motion.div className="absolute inset-y-0 left-0" style={{ width: fill, background: GOLD }} />
               </div>
+              <ol aria-label="Process stages" className="relative grid grid-cols-5">
+                {STAGES.map((st, k) => {
+                  const done = k < i
+                  const on = k === i
+                  return (
+                    <li key={st.num} className="flex justify-center">
+                      <button
+                        onClick={() => goTo(k)}
+                        aria-current={on ? 'step' : undefined}
+                        className="group flex flex-col items-center gap-3 px-2"
+                      >
+                        <span
+                          className={`relative w-[35px] h-[35px] rounded-full border flex items-center justify-center font-mono text-sm transition-colors duration-300 ${
+                            on
+                              ? 'bg-[#c9a04a] border-[#c9a04a] text-black'
+                              : done
+                                ? 'bg-black border-[#c9a04a] text-[#c9a04a]'
+                                : 'bg-black border-white/20 text-gray-500 group-hover:border-white/50'
+                          }`}
+                        >
+                          {k + 1}
+                        </span>
+                        <span
+                          className={`text-base md:text-lg transition-colors ${on ? 'text-primary' : 'text-gray-500 group-hover:text-gray-300'}`}
+                        >
+                          {st.title}
+                        </span>
+                      </button>
+                    </li>
+                  )
+                })}
+              </ol>
+            </div>
 
-              <div className="lg:col-span-8 p-8 sm:p-10 md:p-12 border-t lg:border-t-0 border-white/[0.07] flex flex-col min-h-[500px]">
-                <div
-                  className="relative flex-1 rounded-xl p-6 md:p-8"
-                  style={{
-                    backgroundColor: '#0a0a0a',
-                    backgroundImage:
-                      'linear-gradient(rgba(255,255,255,0.025) 1px, transparent 1px), linear-gradient(90deg, rgba(255,255,255,0.025) 1px, transparent 1px)',
-                    backgroundSize: '24px 24px',
-                  }}
+            {/* the workbench */}
+            <div className="relative bg-[#0d0d0d] border border-white/[0.06] rounded-2xl md:rounded-[2rem] overflow-hidden">
+              {/* Keyed, no exit wait: fast scrolling can never leave an old stage on screen. */}
+              <motion.div
+                  key={s.num}
+                  initial={{ opacity: 0, y: 12 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  transition={{ duration: 0.35, ease }}
+                  className="grid lg:grid-cols-12"
                 >
-                  <Art />
-                </div>
-              </div>
-            </motion.div>
-          </AnimatePresence>
+                  <div className="lg:col-span-4 p-8 sm:p-10 md:p-12 lg:border-r border-white/[0.07] flex flex-col justify-center">
+                    <p className="text-sm uppercase tracking-[0.18em]" style={{ color: GOLD }}>
+                      {s.when}
+                    </p>
+                    <h3 className="display-heading text-primary text-4xl md:text-5xl mt-3">{s.title}</h3>
+                    <p className="text-gray-300 text-lg md:text-xl leading-snug mt-4">{s.summary}</p>
 
-          <div className="flex items-center justify-between gap-4 px-8 sm:px-10 md:px-12 py-5 border-t border-white/[0.07]">
-            <button
-              onClick={() => {
-                if (!playing) p.set(0)
-                setPlaying((v) => !v)
-              }}
-              className="inline-flex items-center gap-2 text-sm text-gray-400 hover:text-primary transition-colors"
-            >
-              {playing ? <Pause className="w-4 h-4" /> : <Play className="w-4 h-4" />}
-              {playing ? (hold ? 'Paused while you look' : 'Playing') : 'Play'}
-            </button>
-            <button
-              onClick={() => pick((i + 1) % STAGES.length)}
-              className="group inline-flex items-center gap-2 text-base text-gray-300 hover:text-primary transition-colors"
-            >
-              Next: {STAGES[(i + 1) % STAGES.length].title}
-              <ArrowRight className="w-4 h-4 transition-transform group-hover:translate-x-1" />
-            </button>
+                    <dl className="mt-8 flex flex-col">
+                      <div className="py-4 border-t border-white/[0.08]">
+                        <dt className="text-sm text-gray-500">Me</dt>
+                        <dd className="text-gray-100 text-base mt-1">{s.me}</dd>
+                      </div>
+                      <div className="py-4 border-t border-white/[0.08]">
+                        <dt className="text-sm" style={{ color: CORAL }}>
+                          AI
+                        </dt>
+                        <dd className="text-gray-300 text-base mt-1">{s.ai}</dd>
+                      </div>
+                    </dl>
+                  </div>
+
+                  <div className="lg:col-span-8 p-6 md:p-10 border-t lg:border-t-0 border-white/[0.07] flex flex-col h-[min(560px,62svh)] min-h-[480px]">
+                    <div
+                      className="relative flex-1 rounded-xl p-6 md:p-8"
+                      style={{
+                        backgroundColor: '#0a0a0a',
+                        backgroundImage:
+                          'linear-gradient(rgba(255,255,255,0.025) 1px, transparent 1px), linear-gradient(90deg, rgba(255,255,255,0.025) 1px, transparent 1px)',
+                        backgroundSize: '24px 24px',
+                      }}
+                    >
+                      <Art />
+                    </div>
+                  </div>
+                </motion.div>
+            </div>
           </div>
         </div>
       </div>
