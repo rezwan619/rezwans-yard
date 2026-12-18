@@ -5,14 +5,13 @@ import { CASES } from '../data/cases'
 
 /*
  * Case studies as an editorial index on the hero's red.
- * Four big rows: the problem and the number. Hover wipes a row black,
- * a cream cursor says Open or Close, and a click opens the case in place.
+ * Four big rows: the problem and the number. Hover wipes a row cream with red text,
+ * a red cursor says Open or Close, and a click opens the case in place.
  * Each open case shows only three things: the problem, what I did, the result.
  * All text is 14px or larger.
  */
 
 const ease = [0.22, 1, 0.36, 1] as const
-const CREAM = '#E1E0CC'
 const AMBER = '#F2A93B'
 const pad = (n: number) => String(n).padStart(2, '0')
 
@@ -89,29 +88,29 @@ export default function Impact() {
                     {/* black wipe on hover */}
                     <span
                       aria-hidden
-                      className="absolute inset-0 bg-black origin-bottom scale-y-0 group-hover:scale-y-100 transition-transform duration-500 ease-[cubic-bezier(0.22,1,0.36,1)]"
+                      className="absolute inset-0 bg-[#E1E0CC] origin-bottom scale-y-0 group-hover:scale-y-100 transition-transform duration-500 ease-[cubic-bezier(0.22,1,0.36,1)]"
                     />
                     <span
-                      className={`relative grid grid-cols-12 items-center gap-4 py-7 md:py-9 px-1 md:px-4 transition-opacity duration-300 ${
+                      className={`relative grid grid-cols-12 items-center gap-4 py-7 md:py-9 px-1 md:px-4 transition-[opacity,color] duration-300 group-hover:text-[#8A2212] ${
                         dim ? 'opacity-45' : 'opacity-100'
                       }`}
                     >
-                      <span className="col-span-2 md:col-span-1 font-mono text-sm text-[#E1E0CC]/60">{pad(k + 1)}</span>
+                      <span className="col-span-2 md:col-span-1 font-mono text-sm text-[#E1E0CC]/60 transition-colors duration-300 group-hover:text-[#8A2212]/70">{pad(k + 1)}</span>
                       <span className="col-span-10 md:col-span-7 flex flex-col gap-2">
                         <span className="text-3xl md:text-5xl leading-[0.95] tracking-[-0.035em] transition-transform duration-500 group-hover:translate-x-2">
                           {c.title}
                         </span>
-                        <span className="text-sm md:text-base text-[#E1E0CC]/65">{c.tab}</span>
+                        <span className="text-sm md:text-base text-[#E1E0CC]/65 transition-colors duration-300 group-hover:text-[#8A2212]/75">{c.tab}</span>
                       </span>
                       <span className="col-span-10 col-start-3 md:col-start-auto md:col-span-4 flex items-center justify-start md:justify-end gap-5">
                         <span className="flex flex-col items-start md:items-end gap-2">
                           <span className="font-serif italic text-5xl md:text-7xl leading-none tracking-[-0.02em]">{c.metric}</span>
-                          <span className="text-sm text-[#E1E0CC]/65">{c.metricShort}</span>
+                          <span className="text-sm text-[#E1E0CC]/65 transition-colors duration-300 group-hover:text-[#8A2212]/75">{c.metricShort}</span>
                         </span>
                         <motion.span
                           animate={{ rotate: isOpen ? 45 : 0 }}
                           transition={{ duration: 0.4, ease }}
-                          className="md:hidden w-10 h-10 rounded-full border border-[#E1E0CC]/40 flex items-center justify-center"
+                          className="md:hidden w-10 h-10 rounded-full border border-[#E1E0CC]/40 group-hover:border-[#8A2212]/40 flex items-center justify-center"
                         >
                           <Plus className="w-4 h-4" />
                         </motion.span>
@@ -193,8 +192,8 @@ export default function Impact() {
             {/* the cream cursor */}
             <motion.div
               aria-hidden
-              className="pointer-events-none absolute left-0 top-0 z-10 hidden md:flex items-center justify-center w-24 h-24 -ml-12 -mt-12 rounded-full text-black text-sm font-medium"
-              style={{ x, y, background: CREAM }}
+              className="pointer-events-none absolute left-0 top-0 z-10 hidden md:flex items-center justify-center w-24 h-24 -ml-12 -mt-12 rounded-full text-[#E1E0CC] text-sm font-medium"
+              style={{ x, y, background: '#8A2212' }}
               animate={{ scale: hover !== null ? 1 : 0, opacity: hover !== null ? 1 : 0 }}
               transition={{ duration: 0.25, ease }}
             >
