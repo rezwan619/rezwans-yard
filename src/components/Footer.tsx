@@ -1,7 +1,12 @@
-import { motion } from 'framer-motion'
+import { useEffect, useRef } from 'react'
+import { motion, useReducedMotion } from 'framer-motion'
 import { ArrowUpRight } from 'lucide-react'
 
 const YEAR = new Date().getFullYear()
+
+// The cliff-top video from the first version of the hero.
+const VIDEO =
+  'https://d8j0ntlcm91z4.cloudfront.net/user_38xzZboKViGWJOttwIXH07lWA1P/hf_20260405_170732_8a9ccda6-5cff-4628-b164-059c500a2b41.mp4'
 
 const LINKS = [
   { label: 'LinkedIn', href: 'https://www.linkedin.com/in/rezwannahid' },
@@ -17,19 +22,50 @@ const NAV = [
 ]
 
 export default function Footer() {
+  const video = useRef<HTMLVideoElement>(null)
+  const reduced = useReducedMotion()
+
+  // Play the video only while the footer is on screen.
+  useEffect(() => {
+    const v = video.current
+    if (!v || reduced) return
+    const io = new IntersectionObserver(
+      ([e]) => {
+        if (e.isIntersecting) v.play().catch(() => {})
+        else v.pause()
+      },
+      { rootMargin: '200px' },
+    )
+    io.observe(v)
+    return () => io.disconnect()
+  }, [reduced])
+
   return (
-    <footer id="contact" className="bg-black px-4 md:px-6 pb-6">
-      <div className="relative max-w-7xl mx-auto bg-[#0a0a0a] rounded-2xl md:rounded-[2rem] border border-white/5 overflow-hidden">
-        <div className="px-6 sm:px-10 md:px-14 pt-14 md:pt-20 pb-10 md:pb-14">
+    <footer id="contact" className="bg-black px-3 md:px-6 pb-3 md:pb-6">
+      <div className="relative rounded-2xl md:rounded-[2rem] overflow-hidden bg-[#0a0a0a]">
+        <video
+          ref={video}
+          src={VIDEO}
+          loop
+          muted
+          playsInline
+          preload="metadata"
+          aria-hidden
+          className="absolute inset-0 w-full h-full object-cover"
+        />
+        <div className="noise-overlay absolute inset-0 opacity-[0.7] mix-blend-overlay pointer-events-none" />
+        <div className="absolute inset-0 bg-gradient-to-b from-black/55 via-black/35 to-black/85 pointer-events-none" />
+
+        <div className="relative max-w-7xl mx-auto px-6 sm:px-10 md:px-14 pt-20 md:pt-28 pb-10 md:pb-14">
           <motion.div
             initial={{ y: 30, opacity: 0 }}
             whileInView={{ y: 0, opacity: 1 }}
             viewport={{ once: true, margin: '-80px' }}
             transition={{ duration: 0.8, ease: [0.16, 1, 0.3, 1] }}
-            className="grid grid-cols-12 gap-6 md:gap-8 pb-12 md:pb-16 border-b border-white/10"
+            className="grid grid-cols-12 gap-6 md:gap-8 pb-12 md:pb-16 border-b border-[#E1E0CC]/20"
           >
             <div className="col-span-12 md:col-span-7">
-              <p className="text-gray-500 text-xs sm:text-sm uppercase tracking-[0.25em] mb-4">
+              <p className="text-[#E1E0CC]/75 text-sm uppercase tracking-[0.25em] mb-4">
                 Have something to ship?
               </p>
               <h2
@@ -58,7 +94,7 @@ export default function Footer() {
                   />
                 </span>
               </a>
-              <p className="text-gray-500 text-xs sm:text-sm max-w-sm leading-relaxed">
+              <p className="text-[#E1E0CC]/80 text-sm max-w-sm leading-relaxed">
                 Remote, with daily overlap with US Eastern hours. Worked with teams
                 across the US, UAE, UK, Australia and Europe. Replies within one
                 business day.
@@ -77,14 +113,14 @@ export default function Footer() {
                   *
                 </sup>
               </p>
-              <p className="text-gray-500 text-xs sm:text-sm mt-3 max-w-sm">
+              <p className="text-[#E1E0CC]/75 text-sm mt-3 max-w-sm">
                 The portfolio of Rezwan Islam Nahid, product designer for
                 AI-native consumer products.
               </p>
             </div>
 
             <div className="col-span-6 md:col-span-3">
-              <p className="text-gray-500 text-[10px] sm:text-xs uppercase tracking-[0.25em] mb-4">
+              <p className="text-[#E1E0CC]/70 text-sm uppercase tracking-[0.25em] mb-4">
                 Sitemap
               </p>
               <ul className="space-y-2">
@@ -102,7 +138,7 @@ export default function Footer() {
             </div>
 
             <div className="col-span-6 md:col-span-4">
-              <p className="text-gray-500 text-[10px] sm:text-xs uppercase tracking-[0.25em] mb-4">
+              <p className="text-[#E1E0CC]/70 text-sm uppercase tracking-[0.25em] mb-4">
                 Elsewhere
               </p>
               <ul className="space-y-2">
@@ -123,11 +159,11 @@ export default function Footer() {
             </div>
           </div>
 
-          <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 mt-12 md:mt-16 pt-6 border-t border-white/10">
-            <p className="text-gray-500 text-xs">
+          <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 mt-12 md:mt-16 pt-6 border-t border-[#E1E0CC]/20">
+            <p className="text-[#E1E0CC]/70 text-sm">
               © {YEAR} Rezwan Islam Nahid. All rights reserved.
             </p>
-            <p className="text-gray-500 text-xs">
+            <p className="text-[#E1E0CC]/70 text-sm">
               Designed in Figma. Built with Claude Code, React and three.js.
             </p>
           </div>
