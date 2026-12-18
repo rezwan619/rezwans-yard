@@ -202,7 +202,7 @@ function PrototypeArt() {
   return (
     <div className="flex items-center justify-center gap-10 h-full">
       <div
-        className="relative w-[250px] h-[440px] shrink-0 rounded-[38px] bg-[#1b1b1a] p-2 shadow-[0_30px_60px_rgba(0,0,0,0.5)]"
+        className="relative h-full max-h-[440px] aspect-[25/44] w-auto shrink-0 rounded-[38px] bg-[#1b1b1a] p-2 shadow-[0_30px_60px_rgba(0,0,0,0.5)]"
         onPointerDown={() => (touched.current = true)}
       >
         <div className="relative w-full h-full rounded-[31px] bg-[#F7F3EA] overflow-hidden text-[#1C1A15]">
@@ -258,7 +258,7 @@ function PrototypeArt() {
             )}
             {phase === 'done' && (
               <motion.div key="done" initial={{ opacity: 0, scale: 0.96 }} animate={{ opacity: 1, scale: 1 }} className="p-5 pt-12 h-full flex flex-col items-center text-center">
-                <span className="mt-12 w-14 h-14 rounded-full text-white flex items-center justify-center" style={{ background: CORAL }}>
+                <span className="mt-auto w-14 h-14 rounded-full text-white flex items-center justify-center" style={{ background: CORAL }}>
                   <Check className="w-7 h-7" />
                 </span>
                 <p className="text-lg font-semibold mt-4">Order ready</p>
@@ -497,9 +497,9 @@ export default function Process() {
                     </dl>
                   </div>
 
-                  <div className="lg:col-span-8 p-6 md:p-10 border-t lg:border-t-0 border-white/[0.07] flex flex-col h-[min(560px,62svh)] min-h-[480px]">
+                  <div className="lg:col-span-8 p-6 md:p-8 border-t lg:border-t-0 border-white/[0.07] flex flex-col h-[min(580px,66svh)] min-h-[500px]">
                     <div
-                      className="relative flex-1 rounded-xl p-6 md:p-8"
+                      className="relative flex-1 min-h-0 rounded-xl p-6"
                       style={{
                         backgroundColor: '#0a0a0a',
                         backgroundImage:
