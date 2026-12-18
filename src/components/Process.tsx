@@ -424,7 +424,7 @@ export default function Process() {
         </p>
       </div>
 
-      <div ref={track} className="relative h-[460svh]">
+      <div ref={track} className="relative h-[300svh]">
         <div className="sticky top-0 h-[100svh] min-h-[680px] flex flex-col justify-center">
           <div className="max-w-7xl w-full mx-auto">
             {/* the timeline, filled by scroll */}
