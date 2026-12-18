@@ -126,7 +126,7 @@ function Painting({
   useFrame((_, dt) => {
     const l = light.current
     if (!l) return
-    l.intensity = THREE.MathUtils.damp(l.intensity, hovered ? 72 : lit ? 48 : 20, 5, dt)
+    l.intensity = THREE.MathUtils.damp(l.intensity, hovered ? 30 : lit ? 22 : 12, 5, dt)
   })
 
   const fw = PIC_W + 0.5
@@ -136,7 +136,7 @@ function Painting({
   return (
     <group position={[s * (HW - 0.02), 0, z]} rotation={[0, -s * Math.PI * 0.5, 0]}>
       {/* the light from the ceiling, aimed at the picture */}
-      <spotLight ref={light} position={[0, HH - 0.2, 2.1]} angle={0.62} penumbra={0.8} decay={2} distance={9} color="#ffe0b8" intensity={38} />
+      <spotLight ref={light} position={[0, HH - 0.2, 2.1]} angle={0.7} penumbra={1} decay={2} distance={9} color="#ffe6c8" intensity={22} />
       <object3D ref={target} position={[0, PIC_Y, 0]} />
 
       {/* moulding */}
@@ -186,7 +186,8 @@ function Painting({
           }}
         >
           <planeGeometry args={[PIC_W, PIC_H]} />
-          <meshStandardMaterial map={tex} roughness={0.55} emissive="#ffffff" emissiveMap={tex} emissiveIntensity={hovered ? 0.3 : lit ? 0.17 : 0.08} />
+          {/* mostly self-lit and matte, so the design reads true instead of washing out under the spotlight */}
+          <meshStandardMaterial map={tex} roughness={1} metalness={0} emissive="#ffffff" emissiveMap={tex} emissiveIntensity={hovered ? 0.62 : lit ? 0.55 : 0.2} />
         </mesh>
       </group>
 
