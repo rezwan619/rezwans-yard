@@ -95,14 +95,14 @@ export default function Impact() {
                         dim ? 'opacity-45' : 'opacity-100'
                       }`}
                     >
-                      <span className="col-span-2 md:col-span-1 font-mono text-sm text-[#E1E0CC]/60 transition-colors duration-300 group-hover:text-[#8A2212]/70">{pad(k + 1)}</span>
-                      <span className="col-span-10 md:col-span-7 flex flex-col gap-1.5">
+                      <span className="hidden sm:block sm:col-span-2 md:col-span-1 font-mono text-sm text-[#E1E0CC]/60 transition-colors duration-300 group-hover:text-[#8A2212]/70">{pad(k + 1)}</span>
+                      <span className="col-span-12 sm:col-span-10 md:col-span-7 flex flex-col gap-1.5">
                         <span className="text-2xl md:text-[2.5rem] leading-[1] tracking-[-0.03em] transition-transform duration-500 group-hover:translate-x-2">
                           {c.title}
                         </span>
                         <span className="text-sm md:text-base text-[#E1E0CC]/65 transition-colors duration-300 group-hover:text-[#8A2212]/75">{c.tab}</span>
                       </span>
-                      <span className="col-span-10 col-start-3 md:col-start-auto md:col-span-4 flex items-center justify-start md:justify-end gap-5">
+                      <span className="col-span-12 sm:col-span-10 sm:col-start-3 md:col-start-auto md:col-span-4 flex items-center justify-start md:justify-end gap-5">
                         <span className="flex flex-col items-start md:items-end gap-1.5">
                           <span className="font-serif italic text-4xl md:text-[3.5rem] leading-none tracking-[-0.02em]">{c.metric}</span>
                           <span className="text-sm text-[#E1E0CC]/65 transition-colors duration-300 group-hover:text-[#8A2212]/75">{c.metricShort}</span>

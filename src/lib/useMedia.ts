@@ -15,9 +15,9 @@ export function useMedia(query: string) {
   return match
 }
 
-/* Phones and tablets: below the desktop layout. */
-export const TOUCH_LAYOUT = '(max-width: 1023px)'
+/* Phones and tablets: below the desktop layout. Matches the desk: style variant. */
+export const TOUCH_LAYOUT = '(max-width: 1023px), (max-width: 1279px) and (orientation: portrait)'
 /* Phones only. */
 export const PHONE = '(max-width: 767px)'
 /* Where the paper letter replaces the 3D scroll: phones, and tablets held upright. */
-export const LETTER = '(max-width: 767px), (max-width: 1023px) and (orientation: portrait)'
+export const LETTER = '(max-width: 767px), (max-width: 1279px) and (orientation: portrait)'

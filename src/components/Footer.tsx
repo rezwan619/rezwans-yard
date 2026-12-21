@@ -123,12 +123,12 @@ export default function Footer() {
               <p className="text-[#E1E0CC]/70 text-sm uppercase tracking-[0.25em] mb-4">
                 Sitemap
               </p>
-              <ul className="space-y-1">
+              <ul className="md:space-y-1">
                 {NAV.map((n) => (
                   <li key={n.label}>
                     <a
                       href={n.href}
-                      className="inline-block py-1 text-primary text-[15px] md:text-sm hover:text-white transition-colors"
+                      className="inline-block py-2 md:py-1 text-primary text-[15px] md:text-sm hover:text-white transition-colors"
                     >
                       {n.label}
                     </a>
@@ -141,14 +141,14 @@ export default function Footer() {
               <p className="text-[#E1E0CC]/70 text-sm uppercase tracking-[0.25em] mb-4">
                 Elsewhere
               </p>
-              <ul className="space-y-1">
+              <ul className="md:space-y-1">
                 {LINKS.map((l) => (
                   <li key={l.label}>
                     <a
                       href={l.href}
                       target="_blank"
                       rel="noreferrer"
-                      className="py-1 text-primary text-[15px] md:text-sm hover:text-white transition-colors inline-flex items-center gap-1.5 group"
+                      className="py-2 md:py-1 text-primary text-[15px] md:text-sm hover:text-white transition-colors inline-flex items-center gap-1.5 group"
                     >
                       {l.label}
                       <ArrowUpRight className="w-3.5 h-3.5 opacity-60 group-hover:opacity-100 transition-opacity" />

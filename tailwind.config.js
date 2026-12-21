@@ -1,3 +1,5 @@
+import plugin from 'tailwindcss/plugin'
+
 /** @type {import('tailwindcss').Config} */
 export default {
   content: ['./index.html', './src/**/*.{ts,tsx}'],
@@ -14,5 +16,12 @@ export default {
       },
     },
   },
-  plugins: [],
+  plugins: [
+    /* desk: the full desktop layout. Wide screens, plus 1024+ screens held sideways.
+       A tall iPad Pro (1024 wide, upright) gets the tablet layout instead. */
+    plugin(({ addVariant }) => {
+      addVariant('desk', '@media (min-width: 1024px) and (orientation: landscape), (min-width: 1280px)')
+      addVariant('wide', '@media (min-width: 1400px)')
+    }),
+  ],
 }

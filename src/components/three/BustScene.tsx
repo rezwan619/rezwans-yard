@@ -329,10 +329,16 @@ function Bust({ reduced, progress }: { reduced: boolean; progress?: MotionValue<
        so the face stays whole and the text below has room. */
     const aspect = W / H
     const portrait = aspect < 0.95
-    const h = portrait
-      ? Math.min(viewport.height * 0.94, (viewport.width * 1.12) / IMG_ASPECT)
-      : viewport.height * 0.94
     const lift = portrait ? viewport.height * (aspect < 0.65 ? 0.2 : 0.12) : 0
+    /* On tall screens the head starts just under the name, so the two never collide.
+       The name's size and place mirror the Hero classes (13vw / 10.5vw, top 64 / 80px). */
+    const vw = window.innerWidth
+    const nameBottom = (vw < 640 ? 64 : 80) + 1.76 * vw * (vw < 640 ? 0.13 : 0.105)
+    const headroom = 0.95 // the top of the picture is mostly empty
+    const underName = ((H - (lift / viewport.height) * H - nameBottom) / headroom) * (viewport.height / H)
+    const h = portrait
+      ? Math.min(viewport.height * 0.94, (viewport.width * 1.12) / IMG_ASPECT, underName)
+      : Math.min(viewport.height * 0.94, viewport.width * 0.56)
     const w = h * IMG_ASPECT
     mesh.current.scale.set(h, h, 1)
     mesh.current.position.set(0, -viewport.height / 2 + h / 2 + lift, 0)

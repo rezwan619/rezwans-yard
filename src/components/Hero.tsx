@@ -82,14 +82,14 @@ export default function Hero() {
 
         <nav
           aria-label="Main"
-          className="absolute top-0 left-1/2 -translate-x-1/2 z-20 bg-black rounded-b-2xl md:rounded-b-3xl px-4 py-2.5 md:px-8"
+          className="absolute top-0 left-1/2 -translate-x-1/2 z-20 bg-black rounded-b-2xl md:rounded-b-3xl px-4 py-0.5 md:py-2.5 md:px-8"
         >
           <ul className="flex items-center gap-5 sm:gap-7 md:gap-10">
             {NAV_ITEMS.map((item) => (
               <li key={item.label}>
                 <a
                   href={item.href}
-                  className="block py-1 text-[13px] md:text-sm whitespace-nowrap text-[#E1E0CC]/75 hover:text-[#E1E0CC] transition-colors"
+                  className="block py-3 md:py-1 text-[13px] md:text-sm whitespace-nowrap text-[#E1E0CC]/75 hover:text-[#E1E0CC] transition-colors"
                 >
                   {item.label}
                 </a>
@@ -106,7 +106,7 @@ export default function Hero() {
           initial={{ y: 30, opacity: 0 }}
           animate={{ y: 0, opacity: 1 }}
           transition={{ duration: 1, delay: 0.2, ease }}
-          className="absolute left-5 sm:left-10 lg:left-14 top-16 sm:top-20 lg:top-24 text-[#E1E0CC] text-[13vw] sm:text-[10.5vw] lg:text-[6.4vw] xl:text-[6rem] leading-[0.88] tracking-[-0.045em] pointer-events-none"
+          className="absolute left-5 sm:left-10 desk:!left-14 top-16 sm:top-20 desk:!top-24 text-[#E1E0CC] text-[13vw] sm:text-[10.5vw] desk:!text-[5.8vw] wide:!text-[6rem] leading-[0.88] tracking-[-0.045em] pointer-events-none"
         >
           Rezwan
           <br />
@@ -130,7 +130,7 @@ export default function Hero() {
               initial={{ opacity: 0 }}
               animate={{ opacity: 1 }}
               transition={{ duration: 0.8, delay: 0.9 + i * 0.12 }}
-              className={`hidden lg:block absolute ${s.pos} z-10 ${s.href ? '' : 'pointer-events-none'}`}
+              className={`hidden desk:block absolute ${s.pos} z-10 ${s.href ? '' : 'pointer-events-none'}`}
             >
               {s.href ? (
                 <a href={s.href} className="flex gap-2.5 hover:opacity-80 transition-opacity">
@@ -146,7 +146,7 @@ export default function Hero() {
         {/* phones and tablets: a scrim so the text reads over the bust, then one stacked block */}
         <div
           aria-hidden
-          className="lg:hidden absolute inset-x-0 bottom-0 h-[52%] pointer-events-none"
+          className="desk:hidden absolute inset-x-0 bottom-0 h-[52%] pointer-events-none"
           style={{
             background:
               'linear-gradient(to top, #6c180b 0%, rgba(108,24,11,0.94) 42%, rgba(108,24,11,0.55) 72%, rgba(108,24,11,0) 100%)',
@@ -156,7 +156,7 @@ export default function Hero() {
           initial={{ y: 20, opacity: 0 }}
           animate={{ y: 0, opacity: 1 }}
           transition={{ duration: 0.9, delay: 0.45, ease }}
-          className="lg:hidden absolute inset-x-0 bottom-0 px-5 sm:px-10 pb-5 sm:pb-9"
+          className="desk:hidden absolute inset-x-0 bottom-0 px-5 sm:px-10 pb-5 sm:pb-9"
         >
           <p
             aria-hidden
@@ -196,7 +196,7 @@ export default function Hero() {
                 <span className="w-2 h-2 mt-[5px] bg-[#F2A93B]" />
                 <span className="leading-tight">
                   <span className="block text-[#E1E0CC] text-sm font-bold whitespace-nowrap">{s.value}</span>
-                  <span className="block text-[#E1E0CC]/70 text-[11px] uppercase tracking-[0.16em] whitespace-nowrap">
+                  <span className="block text-[#E1E0CC]/70 text-[14px] whitespace-nowrap">
                     {s.label}
                   </span>
                 </span>
@@ -210,7 +210,7 @@ export default function Hero() {
           initial={{ y: 16, opacity: 0 }}
           animate={{ y: 0, opacity: 1 }}
           transition={{ duration: 0.8, delay: 0.6, ease }}
-          className="hidden lg:block absolute left-14 bottom-12 max-w-xs"
+          className="hidden desk:block absolute left-14 bottom-12 max-w-[13rem] 2xl:max-w-xs"
         >
           <p className="text-[#E1E0CC]/80 text-[13px] md:text-sm leading-relaxed">
             AI-native product designer. Mobile-first UX, working prototypes built
@@ -236,7 +236,7 @@ export default function Hero() {
           initial={{ y: 30, opacity: 0 }}
           animate={{ y: 0, opacity: 1 }}
           transition={{ duration: 1, delay: 0.35, ease }}
-          className="hidden lg:block absolute right-14 bottom-12 text-right text-[#E1E0CC] text-[6.4vw] xl:text-[6rem] leading-[0.88] tracking-[-0.045em] pointer-events-none"
+          className="hidden desk:block absolute right-14 bottom-12 text-right text-[#E1E0CC] text-[6.4vw] xl:text-[6rem] leading-[0.88] tracking-[-0.045em] pointer-events-none"
         >
           Product
           <br />
