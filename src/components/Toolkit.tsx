@@ -88,6 +88,96 @@ export default function Toolkit() {
   // The section stays pinned while you scroll: the seal breaks, the scroll opens, the quill writes.
   const { scrollYProgress } = useScroll({ target: ref, offset: ['start start', 'end end'] })
 
+  /* The story gate. Scrolling fast must not skip the story: at the end of the pinned
+     section the page holds until the letter, the wind and the toolkit have finished.
+     The scene hurries its writing while the page waits. Links in the menu still jump,
+     scrolling back up is never held, and the hold lets go after 10 s whatever happens. */
+  const done = useRef(true)
+  const gated = gl && !phone && !reduced
+  useEffect(() => {
+    if (!gated) return
+    done.current = false
+    let bypassUntil = 0
+    let heldSince = 0
+    let lastY = window.scrollY
+    const gateY = () => {
+      const el = ref.current
+      if (!el) return Infinity
+      return el.getBoundingClientRect().top + window.scrollY + el.offsetHeight - window.innerHeight
+    }
+    const holding = () => {
+      if (done.current || performance.now() < bypassUntil) {
+        heldSince = 0
+        return false
+      }
+      if (!heldSince) heldSince = performance.now()
+      return performance.now() - heldSince < 10000
+    }
+    // stop downward input at the gate
+    const onWheel = (e: WheelEvent) => {
+      if (e.deltaY <= 0) return
+      const g = gateY()
+      const y = window.scrollY
+      if (y > g + 2 || y + e.deltaY < g - 1) return
+      if (!holding()) return
+      e.preventDefault()
+      if (y < g) window.scrollTo({ top: g, behavior: 'instant' as ScrollBehavior })
+    }
+    let touchY = 0
+    const onTouchStart = (e: TouchEvent) => (touchY = e.touches[0]?.clientY ?? 0)
+    const onTouchMove = (e: TouchEvent) => {
+      const dy = touchY - (e.touches[0]?.clientY ?? touchY)
+      if (dy <= 0) return
+      const g = gateY()
+      const y = window.scrollY
+      if (y > g + 2 || y + dy < g - 1) return
+      if (holding()) e.preventDefault()
+    }
+    const onKey = (e: KeyboardEvent) => {
+      if (!['ArrowDown', 'PageDown', ' ', 'End'].includes(e.key)) return
+      const t = e.target as HTMLElement | null
+      if (t && (t.isContentEditable || /INPUT|TEXTAREA|SELECT/.test(t.tagName))) return
+      const g = gateY()
+      if (Math.abs(window.scrollY - g) > 2 && !(window.scrollY < g && e.key === 'End')) return
+      if (holding()) {
+        e.preventDefault()
+        window.scrollTo({ top: g, behavior: 'instant' as ScrollBehavior })
+      }
+    }
+    // anything else that carries the page past the gate (a fling, the scrollbar) is set back
+    const onScroll = () => {
+      const y = window.scrollY
+      const g = gateY()
+      if (y < g - 4) heldSince = 0 // away from the gate: the 10 s safety starts over
+      if (lastY <= g + 2 && y > g + 2 && holding()) {
+        window.scrollTo({ top: g, behavior: 'instant' as ScrollBehavior })
+        lastY = g
+        return
+      }
+      lastY = y
+    }
+    // menu links jump straight to their section
+    const onClick = (e: MouseEvent) => {
+      const a = (e.target as HTMLElement | null)?.closest?.('a[href^="#"]')
+      if (a) bypassUntil = performance.now() + 2500
+    }
+    window.addEventListener('wheel', onWheel, { passive: false })
+    window.addEventListener('touchstart', onTouchStart, { passive: true })
+    window.addEventListener('touchmove', onTouchMove, { passive: false })
+    window.addEventListener('keydown', onKey)
+    window.addEventListener('scroll', onScroll, { passive: true })
+    document.addEventListener('click', onClick, true)
+    return () => {
+      window.removeEventListener('wheel', onWheel)
+      window.removeEventListener('touchstart', onTouchStart)
+      window.removeEventListener('touchmove', onTouchMove)
+      window.removeEventListener('keydown', onKey)
+      window.removeEventListener('scroll', onScroll)
+      document.removeEventListener('click', onClick, true)
+      done.current = true
+    }
+  }, [gated])
+
   useEffect(() => {
     const el = ref.current
     if (!el) return
@@ -124,7 +214,7 @@ export default function Toolkit() {
           <div className="noise-overlay absolute inset-0 opacity-[0.12] mix-blend-overlay pointer-events-none" />
           {near && (
             <Suspense fallback={null}>
-              <ScrollScene progress={scrollYProgress} active={active} reduced={reduced} />
+              <ScrollScene progress={scrollYProgress} active={active} reduced={reduced} doneRef={done} />
             </Suspense>
           )}
         </div>

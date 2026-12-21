@@ -30,6 +30,7 @@ const WRITE = [0.54, 0.93] as const // the quill writes the toolkit
 const WRITE_MAX_RATE = 1 / 6 // the quill writes the toolkit in 6 s at most
 const AWRITE_MAX_RATE = 1 / 8 // and the letter in 8 s at most
 const BLOW_TIME = 2.6 // seconds for one full gust
+const HURRY = 2.5 // writing speed-up while the page waits at the end of the section
 
 // Rolled-paper radius for a given opening (paper length left on each roll).
 const R_CORE2 = 0.0352
@@ -82,9 +83,10 @@ interface SceneProps {
   hover: MutableRefObject<number>
   overlay: RefObject<HTMLDivElement>
   reduced: boolean
+  doneRef?: MutableRefObject<boolean>
 }
 
-function Scene({ layout, about, progress, ptr, hover, overlay, reduced }: SceneProps) {
+function Scene({ layout, about, progress, ptr, hover, overlay, reduced, doneRef }: SceneProps) {
   const gl = useThree((s) => s.gl)
   const root = useRef<THREE.Group>(null!)
   const topRoll = useRef<THREE.Group>(null!)
@@ -336,11 +338,14 @@ function Scene({ layout, about, progress, ptr, hover, overlay, reduced }: SceneP
     const open = ease(range(sp, OPEN[0], OPEN[1]))
     const fall = range(sp, FALL[0], FALL[1])
     const wTarget = range(sp, WRITE[0], WRITE[1])
+    // At the end of the section the page waits for the story to finish (see Toolkit),
+    // so the quill and the wind hurry a little while the visitor waits.
+    const hurry = p > 0.97 ? HURRY : 1
 
     // The letter: written once by the quill, never un-written.
     const aTarget = open > 0.97 ? range(sp, AWRITE[0], AWRITE[1]) : 0
     if (reduced) s.aW = open > 0.97 ? 1 : 0
-    else if (aTarget > s.aW) s.aW = Math.min(aTarget, s.aW + dt * AWRITE_MAX_RATE)
+    else if (aTarget > s.aW) s.aW = Math.min(aTarget, s.aW + dt * AWRITE_MAX_RATE * hurry)
     const aW = s.aW
     s.aHist.push([t, aW])
     while (s.aHist.length > 2 && s.aHist[1][0] < t - 1.2) s.aHist.shift()
@@ -353,7 +358,7 @@ function Scene({ layout, about, progress, ptr, hover, overlay, reduced }: SceneP
     if (p > BLOW_AT + 0.01 && aW >= 1 && u.uADry.value >= 1) s.gust = 1
     else if (p < BLOW_AT - 0.01) s.gust = 0
     const dGoal = s.gust
-    const rate = (reduced ? 3 : 1 / BLOW_TIME) * dt
+    const rate = (reduced ? 3 : (1 / BLOW_TIME) * Math.min(hurry, 1.6)) * dt
     s.D += THREE.MathUtils.clamp(dGoal - s.D, -rate, rate)
     const blowing = s.D > 0.001 && s.D < 0.999
     s.wind += ((blowing ? 1 : 0) - s.wind) * (1 - Math.exp(-dt * 3))
@@ -371,7 +376,7 @@ function Scene({ layout, about, progress, ptr, hover, overlay, reduced }: SceneP
       }
     } else if (wTarget > s.W) {
       // Ink never un-writes while the paper stays clean.
-      s.W = reduced ? 1 : Math.min(wTarget, s.W + dt * WRITE_MAX_RATE)
+      s.W = reduced ? 1 : Math.min(wTarget, s.W + dt * WRITE_MAX_RATE * hurry)
     }
     const W = s.W
     u.uD.value = s.D
@@ -388,6 +393,8 @@ function Scene({ layout, about, progress, ptr, hover, overlay, reduced }: SceneP
     const dry = s.hist[0][0] <= t - 1.2 ? s.hist[0][1] : 0
     u.uWrite.value = W
     u.uDry.value = reduced ? 1 : dry
+    // the whole story is told: letter, wind, toolkit written and dry
+    if (doneRef) doneRef.current = reduced || (s.D >= 0.999 && W >= 1 && dry >= 1)
 
     // ---- camera framing
     const aspect = state.size.width / state.size.height
@@ -735,10 +742,12 @@ export default function ScrollScene({
   progress,
   active,
   reduced,
+  doneRef,
 }: {
   progress?: MotionValue<number>
   active: boolean
   reduced: boolean
+  doneRef?: MutableRefObject<boolean>
 }) {
   const [layout, setLayout] = useState<{ ink: InkLayout; about: AboutLayout } | null>(null)
   const ptr = useRef<Ptr>({ x: 0, y: 0, inside: false })
@@ -796,6 +805,7 @@ export default function ScrollScene({
             hover={hover}
             overlay={overlay}
             reduced={reduced}
+            doneRef={doneRef}
           />
         )}
       </Canvas>
