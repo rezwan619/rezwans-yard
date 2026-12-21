@@ -14,6 +14,8 @@ import { buildFracture } from './fracture'
  * 3. Lens: where the cursor passes, the marble gives way to a grid of tiny
  *    dither particles (ordered 4x4 Bayer). The cursor pushes them away like a
  *    magnet; a spring pulls them home and the marble forms again.
+ * 4. Arrival: on load the particles drift in as dust, spiral home and settle,
+ *    then the marble grows through them from the base up.
  */
 
 const IMG_W = 1122
@@ -23,6 +25,16 @@ const EYE_L = [466, 445] // iris centres in the bust image, px
 const EYE_R = [667, 446]
 const LOOK_MAX = [13, 3.5] // furthest the irises move, image px
 const CELL = 3 // css px per particle
+
+/* arrival timeline, seconds */
+const IN_FADE = 0.45 // dust fades in
+const REVEAL_FROM = 0.85 // marble starts to form
+const REVEAL_TO = 2.3 // marble is whole
+const DUST_OUT = [2.0, 2.7] // dust hands over to the marble
+const smooth = (a: number, b: number, x: number) => {
+  const k = Math.min(1, Math.max(0, (x - a) / (b - a)))
+  return k * k * (3 - 2 * k)
+}
 
 /* ---------- relief ---------- */
 
@@ -78,6 +90,8 @@ const pointsVertex = /* glsl */ `
   uniform vec2 uRes;     // canvas size, css px
   uniform float uCell;   // css px
   uniform float uDpr;
+  uniform float uShow;   // arrival: every particle shows while the bust forms
+  uniform float uIn;     // arrival: dust fades in
   attribute vec2 aHome;   // css px, origin bottom-left
   attribute vec2 aOffset; // css px
   varying float vAlpha;
@@ -90,7 +104,9 @@ const pointsVertex = /* glsl */ `
   void main() {
     float moved = length(aOffset);
     float m = smoothstep(0.08, 0.5, texture2D(uTrail, aHome / uRes).r);
-    bool inLens = m > hash(aHome) * 0.9 + 0.05 || moved > 0.8;
+    float lens = (m > hash(aHome) * 0.9 + 0.05 || moved > 0.8) ? 1.0 : 0.0;
+    float vis = max(lens, uShow) * uIn;
+    bool inLens = vis > 0.001;
     vec4 s = texture2D(uScene, aHome / uRes);
     float lum = dot(s.rgb, vec3(0.299, 0.587, 0.114));
     lum = clamp((lum - 0.16) / 0.74, 0.0, 1.0);
@@ -105,7 +121,7 @@ const pointsVertex = /* glsl */ `
     vTint = smoothstep(6.0, 60.0, moved);
     // scattered particles turn into finer, fainter dust
     gl_PointSize = uCell * uDpr * mix(1.0, 0.55, smoothstep(1.5, 24.0, moved));
-    vAlpha = 1.0 - 0.3 * smoothstep(10.0, 120.0, moved);
+    vAlpha = (1.0 - 0.3 * smoothstep(10.0, 120.0, moved)) * vis;
   }
 `
 
@@ -135,6 +151,7 @@ const marbleFragment = /* glsl */ `
   uniform sampler2D uTrail;
   uniform vec3 uInk;
   uniform float uTime;
+  uniform float uReveal; // arrival: 0 = no marble yet, 1 = whole
   varying vec2 vUv;
   float hash(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
   void main() {
@@ -145,6 +162,9 @@ const marbleFragment = /* glsl */ `
     float grain = (hash(floor(gl_FragCoord.xy) + floor(uTime * 12.0)) - 0.5) * 0.09;
     float m = smoothstep(0.08, 0.5, texture2D(uTrail, vUv).r);
     float a = s.a * clamp(lum + grain, 0.0, 1.0) * (1.0 - m);
+    // arrival: the stone forms grain by grain, from the base up
+    float th = hash(floor(gl_FragCoord.xy / 4.0)) * 0.55 + vUv.y * 0.45;
+    a *= clamp((uReveal * 1.3 - th) / 0.3, 0.0, 1.0);
     gl_FragColor = vec4(uInk, a);
   }
 `
@@ -251,6 +271,8 @@ function Bust({ reduced, progress }: { reduced: boolean; progress?: MotionValue<
         uInk: { value: hexToVec3('#E6DFC8') },
         uAccent: { value: hexToVec3('#F2A93B') },
         uTrail: { value: trail.tex },
+        uShow: { value: reduced ? 0 : 1 },
+        uIn: { value: reduced ? 1 : 0 },
       },
     })
     const marble = new THREE.Mesh(
@@ -266,6 +288,7 @@ function Bust({ reduced, progress }: { reduced: boolean; progress?: MotionValue<
           uTrail: { value: trail.tex },
           uInk: { value: hexToVec3('#E6DFC8') },
           uTime: { value: 0 },
+          uReveal: { value: reduced ? 1 : 0 },
         },
       }),
     )
@@ -278,7 +301,7 @@ function Bust({ reduced, progress }: { reduced: boolean; progress?: MotionValue<
     s.add(marble)
     s.add(points)
     return { scene: s, points, material, marble, cam: new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1) }
-  }, [rt, trail])
+  }, [rt, trail, reduced])
 
   /* scroll fracture: stone pieces, chips and dust */
   const fracture = useMemo(
@@ -293,6 +316,7 @@ function Bust({ reduced, progress }: { reduced: boolean; progress?: MotionValue<
     }
   }, [pts, fracture])
   const smoothP = useRef(0)
+  const arrival = useRef(reduced ? 99 : 0) // seconds since the bust first drew
 
   useEffect(() => {
     const onMove = (e: PointerEvent) => {
@@ -378,15 +402,39 @@ function Bust({ reduced, progress }: { reduced: boolean; progress?: MotionValue<
     const pxPerUnit = H / viewport.height
     const hPx = h * pxPerUnit
     const wPx = w * pxPerUnit
+    const liftPx = lift * pxPerUnit
+    const cx = W / 2 + W * shift
     const key = `${W}x${H}`
     if (fieldKey.current !== key) {
       field.current?.geo.dispose()
-      const liftPx = lift * pxPerUnit
-      const cx = W / 2 + W * shift
-      field.current = buildField(cx - wPx * 0.62, cx + wPx * 0.62, liftPx, Math.min(H, liftPx + hPx * 1.04))
-      pts.points.geometry = field.current.geo
+      const nf = buildField(cx - wPx * 0.62, cx + wPx * 0.62, liftPx, Math.min(H, liftPx + hPx * 1.04))
+      /* arrival: start every particle as loose dust, below and around the bust,
+         turning, so the spring draws it home in a slow spiral */
+      if (arrival.current < 0.1) {
+        for (let i = 0; i < nf.count; i++) {
+          const j = i * 2
+          const ang = Math.random() * Math.PI * 2
+          const dist = 50 + Math.pow(Math.random(), 1.6) * Math.min(420, H * 0.55)
+          const ox = Math.cos(ang) * dist
+          const oy = Math.sin(ang) * dist * 0.7 - 60 - Math.random() * 90
+          nf.off[j] = ox
+          nf.off[j + 1] = oy
+          nf.vel[j] = -oy * 1.1 // a quarter turn of swirl
+          nf.vel[j + 1] = ox * 1.1
+        }
+      }
+      field.current = nf
+      pts.points.geometry = nf.geo
       fieldKey.current = key
     }
+
+    /* arrival timeline */
+    // real time, so a slow first frame does not stretch the arrival
+    if (arrival.current < 99) arrival.current += Math.min(rawDt, 0.1)
+    const at = arrival.current
+    pts.material.uniforms.uIn.value = smooth(0, IN_FADE, at)
+    pts.material.uniforms.uShow.value = 1 - smooth(DUST_OUT[0], DUST_OUT[1], at)
+    ;(pts.marble.material as THREE.ShaderMaterial).uniforms.uReveal.value = smooth(REVEAL_FROM, REVEAL_TO, at)
 
     /* magnet physics */
     const f = field.current!
@@ -398,8 +446,9 @@ function Bust({ reduced, progress }: { reduced: boolean; progress?: MotionValue<
       const speed = Math.min(2500, Math.hypot(pvx, pvy))
       p.lx = p.x
       p.ly = p.y
-      const K = 16 // spring home
-      const damp = Math.exp(-5.5 * dt)
+      const gather = smooth(0, 1.6, arrival.current) // arrival: a softer pull at first
+      const K = 4 + 12 * gather // spring home
+      const damp = Math.exp(-(2.6 + 2.9 * gather) * dt)
       const { home, off, vel, str, cos, sin } = f
       const active = p.inside
       let moving = false
@@ -488,7 +537,7 @@ function Bust({ reduced, progress }: { reduced: boolean; progress?: MotionValue<
     const fp = smoothP.current
     const fu = fracture.uniforms
     fu.uP.value = fp
-    fu.uRect.value.set(W / 2 - wPx / 2, 0, wPx, hPx)
+    fu.uRect.value.set(cx - wPx / 2, liftPx, wPx, hPx)
     fu.uRes.value.set(W, H)
     fu.uDpr.value = dpr
     fu.uTime.value = t
