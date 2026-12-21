@@ -430,7 +430,7 @@ function StageCard({ k }: { k: number }) {
         </div>
         <div className="px-3 pb-3 sm:px-5 sm:pb-5">
           <div
-            className="relative h-[420px] sm:h-[460px] rounded-xl p-4 sm:p-6"
+            className="relative h-[420px] sm:h-[460px] short:!h-[330px] rounded-xl p-4 sm:p-6"
             style={{
               backgroundColor: '#0a0a0a',
               backgroundImage:

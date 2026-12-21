@@ -20,4 +20,4 @@ export const TOUCH_LAYOUT = '(max-width: 1023px), (max-width: 1279px) and (orien
 /* Phones only. */
 export const PHONE = '(max-width: 767px)'
 /* Where the paper letter replaces the 3D scroll: phones, and tablets held upright. */
-export const LETTER = '(max-width: 767px), (max-width: 1279px) and (orientation: portrait)'
+export const LETTER = '(max-width: 767px), (max-width: 1279px) and (orientation: portrait), (max-width: 1023px) and (max-height: 520px)'

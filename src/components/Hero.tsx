@@ -58,7 +58,7 @@ export default function Hero() {
 
   return (
     <section ref={sectionRef} className={`relative w-full bg-black ${reduced ? '' : 'h-[260svh]'}`}>
-      <div className="sticky top-0 h-[100svh] min-h-[680px] w-full p-3 md:p-6">
+      <div className="sticky top-0 h-[100svh] desk:min-h-[680px] w-full p-3 md:p-6">
       <div
         className="relative w-full h-full rounded-2xl md:rounded-[2rem] overflow-hidden"
         style={{ background: 'radial-gradient(90% 80% at 50% 50%, #9C2A17 0%, #8A2212 55%, #721A0D 100%)' }}
@@ -106,7 +106,7 @@ export default function Hero() {
           initial={{ y: 30, opacity: 0 }}
           animate={{ y: 0, opacity: 1 }}
           transition={{ duration: 1, delay: 0.2, ease }}
-          className="absolute left-5 sm:left-10 desk:!left-14 top-16 sm:top-20 desk:!top-24 text-[#E1E0CC] text-[13vw] sm:text-[10.5vw] desk:!text-[5.8vw] wide:!text-[6rem] leading-[0.88] tracking-[-0.045em] pointer-events-none"
+          className="absolute z-10 left-5 sm:left-10 desk:!left-14 top-16 sm:top-20 desk:!top-24 short:!top-14 text-[#E1E0CC] text-[13vw] sm:text-[10.5vw] short:!text-[11svh] desk:!text-[5.8vw] wide:!text-[6rem] leading-[0.88] tracking-[-0.045em] pointer-events-none"
         >
           Rezwan
           <br />
@@ -146,29 +146,38 @@ export default function Hero() {
         {/* phones and tablets: a scrim so the text reads over the bust, then one stacked block */}
         <div
           aria-hidden
-          className="desk:hidden absolute inset-x-0 bottom-0 h-[52%] pointer-events-none"
+          className="desk:hidden short:hidden absolute inset-x-0 bottom-0 h-[52%] pointer-events-none"
           style={{
             background:
               'linear-gradient(to top, #6c180b 0%, rgba(108,24,11,0.94) 42%, rgba(108,24,11,0.55) 72%, rgba(108,24,11,0) 100%)',
+          }}
+        />
+        {/* a phone held sideways: the shade runs from the left, behind the text column */}
+        <div
+          aria-hidden
+          className="hidden short:block absolute inset-y-0 left-0 w-[64%] pointer-events-none"
+          style={{
+            background:
+              'linear-gradient(to right, #6c180b 0%, rgba(108,24,11,0.9) 55%, rgba(108,24,11,0) 100%)',
           }}
         />
         <motion.div
           initial={{ y: 20, opacity: 0 }}
           animate={{ y: 0, opacity: 1 }}
           transition={{ duration: 0.9, delay: 0.45, ease }}
-          className="desk:hidden absolute inset-x-0 bottom-0 px-5 sm:px-10 pb-5 sm:pb-9"
+          className="desk:hidden absolute inset-x-0 short:!right-auto short:w-[60%] bottom-0 px-5 sm:px-10 pb-5 sm:pb-9 short:!pb-5"
         >
           <p
             aria-hidden
-            className="text-[#E1E0CC] text-[12.5vw] sm:text-[9.5vw] leading-[0.88] tracking-[-0.045em]"
+            className="text-[#E1E0CC] text-[12.5vw] sm:text-[9.5vw] short:!text-[9svh] leading-[0.88] tracking-[-0.045em]"
           >
             Product <span className="font-serif italic tracking-[-0.02em]">designer.</span>
           </p>
-          <p className="text-[#E1E0CC]/85 text-[15px] sm:text-base leading-relaxed mt-4 max-w-[34rem]">
+          <p className="text-[#E1E0CC]/85 text-[15px] sm:text-base short:!text-[14px] leading-relaxed mt-4 short:!mt-3 max-w-[34rem]">
             AI-native product designer. Mobile-first UX, working prototypes built with Claude, and design
             systems in Figma, tested with real numbers.
           </p>
-          <div className="mt-5 flex flex-wrap items-center gap-2.5">
+          <div className="mt-5 short:!mt-4 flex flex-wrap items-center gap-2.5">
             <a
               href="/Rezwan_Islam_Nahid_CV.pdf"
               download
@@ -189,7 +198,7 @@ export default function Hero() {
           {/* the same facts the desktop shows as floating notes, here as a swipeable row */}
           <ul
             aria-label="Highlights"
-            className="mt-5 -mx-5 sm:-mx-10 px-5 sm:px-10 flex gap-5 overflow-x-auto snap-x [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+            className="mt-5 -mx-5 sm:-mx-10 px-5 sm:px-10 flex short:!hidden [@media(max-height:620px)]:!hidden gap-5 overflow-x-auto snap-x [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
           >
             {STATS.filter((s) => !s.href).map((s) => (
               <li key={s.label} className="snap-start shrink-0 flex gap-2">

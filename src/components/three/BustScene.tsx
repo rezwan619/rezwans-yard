@@ -340,8 +340,12 @@ function Bust({ reduced, progress }: { reduced: boolean; progress?: MotionValue<
       ? Math.min(viewport.height * 0.94, (viewport.width * 1.12) / IMG_ASPECT, underName)
       : Math.min(viewport.height * 0.94, viewport.width * 0.56)
     const w = h * IMG_ASPECT
+    /* a phone held sideways: the text takes the left side, the bust stands on the right
+       (matches the Hero's short: layout) */
+    const short = !portrait && vw < 1024 && window.innerHeight <= 520
+    const shift = short ? 0.25 : 0 // share of the width the bust moves right
     mesh.current.scale.set(h, h, 1)
-    mesh.current.position.set(0, -viewport.height / 2 + h / 2 + lift, 0)
+    mesh.current.position.set(viewport.width * shift, -viewport.height / 2 + h / 2 + lift, 0)
     reliefUniforms.uDepthScale.value = 0
     reliefUniforms.uSize.value.set(w, h)
 
@@ -353,7 +357,7 @@ function Bust({ reduced, progress }: { reduced: boolean; progress?: MotionValue<
     {
       const pxH = (h / viewport.height) * H
       const pxW = pxH * IMG_ASPECT
-      const ex = W / 2 - pxW / 2 + (((EYE_L[0] + EYE_R[0]) / 2) / IMG_W) * pxW
+      const ex = W / 2 + W * shift - pxW / 2 + (((EYE_L[0] + EYE_R[0]) / 2) / IMG_W) * pxW
       const ey = (lift / viewport.height) * H + pxH * (1 - (EYE_L[1] + EYE_R[1]) / 2 / IMG_H)
       let tx = 0
       let ty = 0
@@ -378,7 +382,8 @@ function Bust({ reduced, progress }: { reduced: boolean; progress?: MotionValue<
     if (fieldKey.current !== key) {
       field.current?.geo.dispose()
       const liftPx = lift * pxPerUnit
-      field.current = buildField(W / 2 - wPx * 0.62, W / 2 + wPx * 0.62, liftPx, Math.min(H, liftPx + hPx * 1.04))
+      const cx = W / 2 + W * shift
+      field.current = buildField(cx - wPx * 0.62, cx + wPx * 0.62, liftPx, Math.min(H, liftPx + hPx * 1.04))
       pts.points.geometry = field.current.geo
       fieldKey.current = key
     }

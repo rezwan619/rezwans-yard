@@ -22,6 +22,8 @@ export default {
     plugin(({ addVariant }) => {
       addVariant('desk', '@media (min-width: 1024px) and (orientation: landscape), (min-width: 1280px)')
       addVariant('wide', '@media (min-width: 1400px)')
+      /* short: a phone held sideways. Wide but low, below the desktop layout. */
+      addVariant('short', '@media (orientation: landscape) and (max-height: 520px) and (max-width: 1023px)')
     }),
   ],
 }
