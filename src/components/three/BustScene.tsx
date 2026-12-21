@@ -452,6 +452,26 @@ function Bust({ reduced, progress }: { reduced: boolean; progress?: MotionValue<
       const { home, off, vel, str, cos, sin } = f
       const active = p.inside
       let moving = false
+      /* arrival on a slow or busy device: frames come late, so step the spring through
+         the missing time too. The dust then lands on cue with the marble. */
+      if (arrival.current < 3) {
+        let left = Math.min(rawDt, 0.25) - dt
+        while (left > 1e-4) {
+          const sd = Math.min(left, 1 / 30)
+          left -= sd
+          const sdamp = Math.exp(-(2.6 + 2.9 * gather) * sd)
+          for (let j = 0; j < f.count * 2; j += 2) {
+            const ox = off[j]
+            const oy = off[j + 1]
+            if (ox === 0 && oy === 0 && vel[j] === 0 && vel[j + 1] === 0) continue
+            vel[j] = (vel[j] - ox * K * sd) * sdamp
+            vel[j + 1] = (vel[j + 1] - oy * K * sd) * sdamp
+            off[j] = ox + vel[j] * sd
+            off[j + 1] = oy + vel[j + 1] * sd
+          }
+          moving = true
+        }
+      }
       for (let i = 0; i < f.count; i++) {
         const j = i * 2
         let ox = off[j]
