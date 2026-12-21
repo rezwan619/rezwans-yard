@@ -227,9 +227,9 @@ export default function Stats() {
   }, [reduced])
 
   return (
-    <section className="relative bg-black px-3 md:px-6 pt-3 md:pt-6 pb-24 md:pb-32 overflow-hidden">
+    <section className="relative bg-black px-3 md:px-6 pt-3 md:pt-6 pb-16 md:pb-32 overflow-hidden">
       {/* soft colour behind the glass, so the frosting has something to blur */}
-      <div aria-hidden className="pointer-events-none absolute left-3 right-3 md:left-6 md:right-6 top-3 md:top-6 bottom-24 md:bottom-32">
+      <div aria-hidden className="pointer-events-none absolute left-3 right-3 md:left-6 md:right-6 top-3 md:top-6 bottom-16 md:bottom-32">
         <div className="absolute left-[8%] top-[10%] w-[38%] h-[70%] rounded-full bg-[#9C2A17] opacity-50 blur-[90px]" />
         <div className="absolute right-[10%] top-[25%] w-[26%] h-[55%] rounded-full bg-[#F2A93B] opacity-[0.18] blur-[90px]" />
         <div className="absolute left-[42%] top-[30%] w-[22%] h-[50%] rounded-full bg-[#E6DFC8] opacity-[0.07] blur-[80px]" />
@@ -238,7 +238,7 @@ export default function Stats() {
       <div ref={ref} className="relative">
         <div
           ref={card}
-          className="glass-card relative rounded-[2rem] px-6 sm:px-10 md:px-14 py-12 md:py-16 transition-transform duration-300 ease-out will-change-transform"
+          className="glass-card relative rounded-[1.5rem] md:rounded-[2rem] px-5 sm:px-10 md:px-14 py-8 sm:py-12 md:py-16 transition-transform duration-300 ease-out will-change-transform"
         >
                     {/* faint light inside the glass under the cursor */}
           <div aria-hidden className="glass-sheen pointer-events-none absolute inset-0 rounded-[inherit]" />
@@ -249,7 +249,7 @@ export default function Stats() {
             className="pointer-events-none absolute -left-6 -top-6"
           />
 
-          <div className="relative grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-8 sm:gap-6 lg:gap-0">
+          <div className="relative grid grid-cols-2 lg:grid-cols-4 gap-x-5 gap-y-8 sm:gap-x-8 sm:gap-y-10 lg:gap-0">
             {STATS.map((s, i) => (
               <motion.div
                 key={s.label}
@@ -260,16 +260,16 @@ export default function Stats() {
                   delay: i * 0.1,
                   ease: [0.22, 1, 0.36, 1],
                 }}
-                className={`relative px-2 lg:px-8 ${i > 0 ? 'lg:border-l lg:border-white/10' : ''}`}
+                className={`relative px-0 sm:px-2 lg:px-8 ${i > 0 ? 'lg:border-l lg:border-white/10' : ''}`}
               >
-                <p className="text-[#E1E0CC]/55 text-xs sm:text-sm mb-4">{s.label}</p>
+                <p className="text-[#E1E0CC]/55 text-sm mb-2 sm:mb-4">{s.label}</p>
                 <p
-                  className="font-serif italic text-5xl sm:text-6xl md:text-7xl leading-none mb-5"
+                  className="font-serif italic text-[2.6rem] sm:text-6xl md:text-7xl leading-none mb-3 sm:mb-5"
                   style={{ color: '#E1E0CC' }}
                 >
                   {s.value}
                 </p>
-                <p className="text-[#E1E0CC]/70 text-xs sm:text-sm max-w-[16rem] leading-snug">{s.desc}</p>
+                <p className="text-[#E1E0CC]/70 text-sm max-w-[16rem] leading-snug">{s.desc}</p>
               </motion.div>
             ))}
           </div>

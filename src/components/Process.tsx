@@ -1,8 +1,9 @@
 import { useEffect, useRef, useState } from 'react'
-import { AnimatePresence, motion, useMotionValueEvent, useScroll, useTransform } from 'framer-motion'
+import { AnimatePresence, motion, useInView, useMotionValueEvent, useScroll, useTransform } from 'framer-motion'
 import { Check, RotateCcw } from 'lucide-react'
 import WordsPullUpMultiStyle from './WordsPullUpMultiStyle'
 import { STAGES } from '../data/process'
+import { TOUCH_LAYOUT, useMedia } from '../lib/useMedia'
 
 /*
  * The process, driven by scroll. The panel stays in place while you scroll,
@@ -200,9 +201,9 @@ function PrototypeArt() {
   }, [])
 
   return (
-    <div className="flex items-center justify-center gap-10 h-full">
+    <div className="flex flex-col sm:flex-row items-center justify-center gap-3 sm:gap-10 h-full">
       <div
-        className="relative h-full max-h-[440px] aspect-[25/44] w-auto shrink-0 rounded-[38px] bg-[#1b1b1a] p-2 shadow-[0_30px_60px_rgba(0,0,0,0.5)]"
+        className="relative min-h-0 flex-1 sm:flex-none sm:h-full max-h-[440px] aspect-[25/44] w-auto shrink-0 rounded-[38px] bg-[#1b1b1a] p-2 shadow-[0_30px_60px_rgba(0,0,0,0.5)]"
         onPointerDown={() => (touched.current = true)}
       >
         <div className="relative w-full h-full rounded-[31px] bg-[#F7F3EA] overflow-hidden text-[#1C1A15]">
@@ -276,7 +277,7 @@ function PrototypeArt() {
           </AnimatePresence>
         </div>
       </div>
-      <p className="text-base text-gray-300 max-w-[12rem] leading-snug">
+      <p className="text-[15px] sm:text-base text-gray-300 text-center sm:text-left max-w-[16rem] sm:max-w-[12rem] leading-snug shrink-0">
         This prototype works. <span className="text-primary">Click through it.</span>
       </p>
     </div>
@@ -299,12 +300,12 @@ function SystemiseArt() {
   const radius = hot === 1 ? 999 : 12
   const pad = hot === 2 ? '16px 0' : '12px 0'
   return (
-    <div className="grid grid-cols-2 gap-8 h-full items-center">
-      <ul className="flex flex-col gap-3">
+    <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 sm:gap-8 h-full content-center sm:items-center">
+      <ul className="flex flex-col gap-2.5 sm:gap-3">
         {tokens.map((t, i) => (
           <li
             key={t.n}
-            className={`flex items-center justify-between rounded-xl px-4 py-3.5 font-mono text-sm border transition-colors duration-300 ${
+            className={`flex items-center justify-between rounded-xl px-4 py-3 sm:py-3.5 font-mono text-sm border transition-colors duration-300 ${
               hot === i ? 'border-[#c9a04a]/60 bg-[#c9a04a]/[0.08] text-gray-100' : 'border-white/[0.08] text-gray-400'
             }`}
           >
@@ -316,7 +317,7 @@ function SystemiseArt() {
           </li>
         ))}
       </ul>
-      <div className="flex flex-col gap-4 rounded-2xl border border-dashed border-white/15 p-6">
+      <div className="flex flex-col gap-3 sm:gap-4 rounded-2xl border border-dashed border-white/15 p-4 sm:p-6">
         <span
           className="text-center text-base font-semibold text-black transition-all duration-500"
           style={{ background: CORAL, borderRadius: radius, padding: pad, boxShadow: hot === 0 ? `0 0 0 3px rgba(201,160,74,0.5)` : 'none' }}
@@ -386,7 +387,87 @@ const ARTS = [FrameArt, ExploreArt, PrototypeArt, SystemiseArt, ShipArt]
 
 /* ---------- section ---------- */
 
+/* ---------- phones and tablets: the stages as a column of cards ---------- */
+
+function StageCard({ k }: { k: number }) {
+  const ref = useRef<HTMLLIElement>(null)
+  const seen = useInView(ref, { once: true, margin: '0px 0px -20% 0px' })
+  const s = STAGES[k]
+  const Art = ARTS[k]
+  return (
+    <li ref={ref} className="relative pl-12 sm:pl-16 pb-8 last:pb-0">
+      <span
+        className={`absolute left-0 top-5 w-[35px] h-[35px] rounded-full border flex items-center justify-center font-mono text-sm transition-colors duration-500 ${
+          seen ? 'bg-[#c9a04a] border-[#c9a04a] text-black' : 'bg-black border-white/20 text-gray-500'
+        }`}
+      >
+        {k + 1}
+      </span>
+      <motion.div
+        initial={{ opacity: 0, y: 24 }}
+        animate={seen ? { opacity: 1, y: 0 } : {}}
+        transition={{ duration: 0.6, ease }}
+        className="bg-[#0d0d0d] border border-white/[0.06] rounded-2xl overflow-hidden"
+      >
+        <div className="p-5 sm:p-8">
+          <p className="text-sm uppercase tracking-[0.18em]" style={{ color: GOLD }}>
+            {s.when}
+          </p>
+          <h3 className="display-heading text-primary text-3xl sm:text-4xl mt-2">{s.title}</h3>
+          <p className="text-gray-300 text-[17px] sm:text-lg leading-snug mt-3">{s.summary}</p>
+          <dl className="mt-5 grid sm:grid-cols-2 sm:gap-6">
+            <div className="py-3 border-t border-white/[0.08]">
+              <dt className="text-sm text-gray-500">Me</dt>
+              <dd className="text-gray-100 text-[15px] mt-1">{s.me}</dd>
+            </div>
+            <div className="py-3 border-t border-white/[0.08]">
+              <dt className="text-sm" style={{ color: CORAL }}>
+                AI
+              </dt>
+              <dd className="text-gray-300 text-[15px] mt-1">{s.ai}</dd>
+            </div>
+          </dl>
+        </div>
+        <div className="px-3 pb-3 sm:px-5 sm:pb-5">
+          <div
+            className="relative h-[420px] sm:h-[460px] rounded-xl p-4 sm:p-6"
+            style={{
+              backgroundColor: '#0a0a0a',
+              backgroundImage:
+                'linear-gradient(rgba(255,255,255,0.025) 1px, transparent 1px), linear-gradient(90deg, rgba(255,255,255,0.025) 1px, transparent 1px)',
+              backgroundSize: '24px 24px',
+            }}
+          >
+            {/* the example starts when the card scrolls into view */}
+            {seen && <Art />}
+          </div>
+        </div>
+      </motion.div>
+    </li>
+  )
+}
+
+function ProcessStack() {
+  const list = useRef<HTMLOListElement>(null)
+  const { scrollYProgress } = useScroll({ target: list, offset: ['start 70%', 'end 70%'] })
+  const fill = useTransform(scrollYProgress, (v) => `${Math.min(100, Math.max(0, v * 100))}%`)
+  return (
+    <div className="relative max-w-3xl mx-auto mt-10 sm:mt-14 pb-20 sm:pb-28">
+      {/* the rail, filled by scroll */}
+      <div className="absolute left-[17px] top-5 bottom-20 sm:bottom-28 w-px bg-white/10">
+        <motion.div className="absolute inset-x-0 top-0" style={{ height: fill, background: GOLD }} />
+      </div>
+      <ol ref={list} aria-label="Process stages" className="relative">
+        {STAGES.map((st, k) => (
+          <StageCard key={st.num} k={k} />
+        ))}
+      </ol>
+    </div>
+  )
+}
+
 export default function Process() {
+  const touch = useMedia(TOUCH_LAYOUT)
   const track = useRef<HTMLDivElement>(null)
   const [i, setI] = useState(0)
   const N = STAGES.length
@@ -409,7 +490,7 @@ export default function Process() {
   }
 
   return (
-    <section className="bg-black pt-24 md:pt-32 px-4 md:px-6 border-t border-white/5">
+    <section className="bg-black pt-20 md:pt-32 px-4 md:px-6 border-t border-white/5">
       <div className="text-center mb-4 flex flex-col items-center gap-1">
         <WordsPullUpMultiStyle
           className="display-heading text-3xl sm:text-4xl md:text-5xl lg:text-6xl"
@@ -424,6 +505,9 @@ export default function Process() {
         </p>
       </div>
 
+      {touch ? (
+        <ProcessStack />
+      ) : (
       <div ref={track} className="relative h-[300svh]">
         <div className="sticky top-0 h-[100svh] min-h-[680px] flex flex-col justify-center">
           <div className="max-w-7xl w-full mx-auto">
@@ -515,6 +599,7 @@ export default function Process() {
           </div>
         </div>
       </div>
+      )}
     </section>
   )
 }

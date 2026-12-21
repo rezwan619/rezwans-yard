@@ -3,6 +3,8 @@ import { motion, useInView, useReducedMotion, useScroll } from 'framer-motion'
 import WordsPullUpMultiStyle from './WordsPullUpMultiStyle'
 import { TOOL_GROUPS, TOOLKIT_SUB, type ToolGroup } from '../data/toolkit'
 import { ABOUT_BODY, ABOUT_EYEBROW, ABOUT_HEADLINE } from '../data/about'
+import AboutLetter from './AboutLetter'
+import { LETTER, useMedia } from '../lib/useMedia'
 
 const ScrollScene = lazy(() => import('./three/ScrollScene'))
 
@@ -75,6 +77,7 @@ function FallbackList() {
 
 export default function Toolkit() {
   const reduced = !!useReducedMotion()
+  const phone = useMedia(LETTER)
   const ref = useRef<HTMLElement>(null)
   const [gl, setGl] = useState(true)
   const [near, setNear] = useState(false)
@@ -105,9 +108,11 @@ export default function Toolkit() {
       ref={ref}
       id="toolkit"
       aria-labelledby="about-title"
-      className={`relative bg-black ${gl ? (reduced ? 'h-[240svh]' : 'h-[560svh]') : ''}`}
+      className={`relative bg-black ${gl && !phone ? (reduced ? 'h-[240svh]' : 'h-[560svh]') : ''}`}
     >
-      {gl ? (
+      {phone ? (
+        <AboutLetter />
+      ) : gl ? (
         <div className="sticky top-0 h-[100svh] min-h-[640px] w-full overflow-hidden">
           <div
             className="absolute inset-0 pointer-events-none"

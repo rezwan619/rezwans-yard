@@ -10,6 +10,7 @@ import {
 import { ArrowRight, ArrowUpRight, Pause, Play, X } from 'lucide-react'
 import WordsPullUpMultiStyle from './WordsPullUpMultiStyle'
 import { PROJECTS, Project } from '../data/projects'
+import { TOUCH_LAYOUT, useMedia } from '../lib/useMedia'
 
 /* ---------- card with 3D tilt + light glare ---------- */
 
@@ -170,6 +171,113 @@ function PageViewer({ project }: { project: Project }) {
   )
 }
 
+/* ---------- phones and tablets: one full-screen sheet that scrolls top to bottom ---------- */
+
+function CaseSheet({ project, onClose }: { project: Project; onClose: () => void }) {
+  const body = useRef<HTMLDivElement>(null)
+  const [read, setRead] = useState(0)
+  return (
+    <motion.div
+      initial={{ y: '100%' }}
+      animate={{ y: 0 }}
+      exit={{ y: '100%' }}
+      transition={{ duration: 0.5, ease: [0.22, 1, 0.36, 1] }}
+      className="fixed inset-0 z-50 bg-[#0c0b0a] flex flex-col"
+      role="dialog"
+      aria-modal="true"
+      aria-label={`${project.title} case study`}
+    >
+      <header className="relative shrink-0 flex items-center gap-3 px-5 sm:px-8 pt-4 pb-3 border-b border-white/10 bg-[#0c0b0a]/95 backdrop-blur">
+        <div className="min-w-0 flex-1">
+          <p className="text-[13px] uppercase tracking-[0.16em] text-gray-500 truncate">
+            {project.category} · {project.year}
+          </p>
+          <h2 className="display-heading text-primary text-2xl sm:text-3xl truncate">{project.title}</h2>
+        </div>
+        <button
+          onClick={onClose}
+          aria-label="Close"
+          className="w-11 h-11 rounded-full bg-white/[0.07] active:bg-white/15 flex items-center justify-center text-primary shrink-0"
+        >
+          <X className="w-5 h-5" />
+        </button>
+        {/* how far you have read */}
+        <span className="absolute left-0 bottom-0 h-0.5 bg-[#c9a04a]" style={{ width: `${read * 100}%` }} />
+      </header>
+
+      <div
+        ref={body}
+        onScroll={(e) => {
+          const el = e.currentTarget
+          setRead(el.scrollTop / Math.max(1, el.scrollHeight - el.clientHeight))
+        }}
+        className="flex-1 overflow-y-auto overscroll-contain"
+      >
+        <div className="px-5 sm:px-8 pt-6 pb-8 sm:grid sm:grid-cols-2 sm:gap-10">
+          <div>
+            <p className="text-[13px] uppercase tracking-[0.2em] text-gray-500 mb-2">The brief</p>
+            <p className="text-gray-200 text-base leading-relaxed">{project.brief}</p>
+            {project.role && (
+              <>
+                <p className="text-[13px] uppercase tracking-[0.2em] text-gray-500 mt-6 mb-2">My role</p>
+                <p className="text-gray-200 text-base leading-relaxed">{project.role}</p>
+              </>
+            )}
+          </div>
+          <div className="mt-7 sm:mt-0">
+            <p className="text-[13px] uppercase tracking-[0.2em] text-gray-500 mb-3">What I designed</p>
+            <ol className="flex flex-col">
+              {project.designed.map((d, k) => (
+                <li key={d} className="flex gap-3 py-2.5 border-t border-white/[0.07] text-[15px] text-gray-200">
+                  <span className="font-mono text-sm text-[#c9a04a] w-5 shrink-0">{k + 1}</span>
+                  {d}
+                </li>
+              ))}
+            </ol>
+            {project.outcome && (
+              <>
+                <p className="text-[13px] uppercase tracking-[0.2em] text-gray-500 mt-6 mb-2">Outcome</p>
+                <p className="text-primary text-base">{project.outcome}</p>
+              </>
+            )}
+          </div>
+        </div>
+
+        <div className="px-3 sm:px-8">
+          <p className="px-2 sm:px-0 text-[13px] uppercase tracking-[0.2em] text-gray-500 mb-3">The full design</p>
+          <img
+            src={project.full}
+            alt={`${project.title}: full page design`}
+            className="w-full block rounded-xl border border-white/10"
+          />
+        </div>
+
+        <div className="px-5 sm:px-8 py-10 flex flex-wrap gap-3">
+          {project.pdf && (
+            <a
+              href={project.pdf}
+              target="_blank"
+              rel="noreferrer"
+              className="inline-flex items-center gap-1.5 rounded-full border border-white/15 text-primary text-[15px] px-5 h-12"
+            >
+              Open full-resolution file <ArrowUpRight className="w-4 h-4" />
+            </a>
+          )}
+          <button
+            onClick={() => body.current?.scrollTo({ top: 0, behavior: 'smooth' })}
+            className="rounded-full border border-white/15 text-primary text-[15px] px-5 h-12"
+          >
+            Back to the top
+          </button>
+          <button onClick={onClose} className="rounded-full bg-primary text-black text-[15px] font-medium px-5 h-12">
+            Back to the work
+          </button>
+        </div>
+      </div>
+    </motion.div>
+  )
+}
+
 export function ProjectModal({ project, onClose }: { project: Project | null; onClose: () => void }) {
   useEffect(() => {
     if (!project) return
@@ -181,6 +289,10 @@ export function ProjectModal({ project, onClose }: { project: Project | null; on
       document.body.style.overflow = ''
     }
   }, [project, onClose])
+
+  const touch = useMedia(TOUCH_LAYOUT)
+  if (touch)
+    return <AnimatePresence>{project && <CaseSheet key={project.id} project={project} onClose={onClose} />}</AnimatePresence>
 
   return (
     <AnimatePresence>

@@ -11,6 +11,12 @@ html {
   scroll-behavior: smooth;
 }
 
+/* the paper letter on phones: every line in the book face unless it names its own */
+.font-letter,
+.font-letter * {
+  font-family: 'Libre Caslon Text', Georgia, serif;
+}
+
 html,
 body {
   background: #000000;

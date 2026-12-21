@@ -3,6 +3,8 @@ import { AnimatePresence, motion, useReducedMotion, useScroll, useTransform } fr
 import { ArrowDown, ArrowLeft, ArrowRight, ArrowUpRight } from 'lucide-react'
 import { PROJECTS, Project } from '../../data/projects'
 import Works, { ProjectModal } from '../Works'
+import WorksDeck from './WorksDeck'
+import { TOUCH_LAYOUT, useMedia } from '../../lib/useMedia'
 
 /*
  * The work section: a gallery hall. Scrolling walks the camera from painting to painting.
@@ -27,8 +29,10 @@ function hasWebGL() {
 
 export default function WorksGallery() {
   const reduced = !!useReducedMotion()
+  const touch = useMedia(TOUCH_LAYOUT)
   const [gl, setGl] = useState(true)
   useEffect(() => setGl(hasWebGL()), [])
+  if (touch) return <WorksDeck />
   if (!gl || reduced) return <Works />
   return <Hall />
 }

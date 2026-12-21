@@ -324,11 +324,18 @@ function Bust({ reduced, progress }: { reduced: boolean; progress?: MotionValue<
     if (rt.width !== bw || rt.height !== bh) rt.setSize(bw, bh)
     const t = state.clock.elapsedTime
 
-    /* bust placement: big, centred, standing on the bottom edge */
-    const h = viewport.height * 0.94
+    /* bust placement: big, centred, standing on the bottom edge.
+       On tall screens (phones, tablets) it is sized to the width and lifted,
+       so the face stays whole and the text below has room. */
+    const aspect = W / H
+    const portrait = aspect < 0.95
+    const h = portrait
+      ? Math.min(viewport.height * 0.94, (viewport.width * 1.12) / IMG_ASPECT)
+      : viewport.height * 0.94
+    const lift = portrait ? viewport.height * (aspect < 0.65 ? 0.2 : 0.12) : 0
     const w = h * IMG_ASPECT
     mesh.current.scale.set(h, h, 1)
-    mesh.current.position.set(0, -viewport.height / 2 + h / 2, 0)
+    mesh.current.position.set(0, -viewport.height / 2 + h / 2 + lift, 0)
     reliefUniforms.uDepthScale.value = 0
     reliefUniforms.uSize.value.set(w, h)
 
@@ -341,7 +348,7 @@ function Bust({ reduced, progress }: { reduced: boolean; progress?: MotionValue<
       const pxH = (h / viewport.height) * H
       const pxW = pxH * IMG_ASPECT
       const ex = W / 2 - pxW / 2 + (((EYE_L[0] + EYE_R[0]) / 2) / IMG_W) * pxW
-      const ey = pxH * (1 - (EYE_L[1] + EYE_R[1]) / 2 / IMG_H)
+      const ey = (lift / viewport.height) * H + pxH * (1 - (EYE_L[1] + EYE_R[1]) / 2 / IMG_H)
       let tx = 0
       let ty = 0
       if (!reduced && p.inside) {
@@ -364,7 +371,8 @@ function Bust({ reduced, progress }: { reduced: boolean; progress?: MotionValue<
     const key = `${W}x${H}`
     if (fieldKey.current !== key) {
       field.current?.geo.dispose()
-      field.current = buildField(W / 2 - wPx * 0.62, W / 2 + wPx * 0.62, 0, Math.min(H, hPx * 1.04))
+      const liftPx = lift * pxPerUnit
+      field.current = buildField(W / 2 - wPx * 0.62, W / 2 + wPx * 0.62, liftPx, Math.min(H, liftPx + hPx * 1.04))
       pts.points.geometry = field.current.geo
       fieldKey.current = key
     }

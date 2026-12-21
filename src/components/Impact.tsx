@@ -83,7 +83,7 @@ export default function Impact() {
                     onPointerLeave={() => setHover(null)}
                     aria-expanded={isOpen}
                     aria-controls={`case-body-${c.id}`}
-                    className="group relative w-full text-left md:cursor-none"
+                    className="group relative w-full text-left lg:cursor-none"
                   >
                     {/* black wipe on hover */}
                     <span
@@ -110,7 +110,7 @@ export default function Impact() {
                         <motion.span
                           animate={{ rotate: isOpen ? 45 : 0 }}
                           transition={{ duration: 0.4, ease }}
-                          className="md:hidden w-10 h-10 rounded-full border border-[#E1E0CC]/40 group-hover:border-[#8A2212]/40 flex items-center justify-center"
+                          className="lg:hidden w-10 h-10 rounded-full border border-[#E1E0CC]/40 group-hover:border-[#8A2212]/40 flex items-center justify-center"
                         >
                           <Plus className="w-4 h-4" />
                         </motion.span>
@@ -128,13 +128,13 @@ export default function Impact() {
                         transition={{ duration: 0.6, ease }}
                         className="overflow-hidden"
                       >
-                        <div className="grid md:grid-cols-12 gap-10 md:gap-8 px-1 md:px-4 pt-1 pb-10 md:pb-12">
+                        <div className="grid sm:grid-cols-2 lg:grid-cols-12 gap-10 sm:gap-8 px-1 md:px-4 pt-1 pb-10 md:pb-12">
                           {/* the problem */}
                           <motion.div
                             initial={{ y: 16, opacity: 0 }}
                             animate={{ y: 0, opacity: 1 }}
                             transition={{ delay: 0.15, duration: 0.5, ease }}
-                            className="md:col-span-4 md:col-start-2"
+                            className="lg:col-span-4 lg:col-start-2"
                           >
                             <Marker>The problem</Marker>
                             <p className="mt-4 text-base md:text-lg leading-snug">{c.problem}</p>
@@ -150,7 +150,7 @@ export default function Impact() {
                             initial={{ y: 16, opacity: 0 }}
                             animate={{ y: 0, opacity: 1 }}
                             transition={{ delay: 0.25, duration: 0.5, ease }}
-                            className="md:col-span-3"
+                            className="lg:col-span-3"
                           >
                             <Marker>What I did</Marker>
                             <ol className="mt-4 flex flex-col">
@@ -171,7 +171,7 @@ export default function Impact() {
                             initial={{ y: 16, opacity: 0 }}
                             animate={{ y: 0, opacity: 1 }}
                             transition={{ delay: 0.35, duration: 0.5, ease }}
-                            className="md:col-span-4"
+                            className="sm:col-span-2 lg:col-span-4"
                           >
                             <Marker>The result</Marker>
                             <p className="mt-4 text-base md:text-lg leading-snug">{c.outcome}</p>
@@ -192,7 +192,7 @@ export default function Impact() {
             {/* the cream cursor */}
             <motion.div
               aria-hidden
-              className="pointer-events-none absolute left-0 top-0 z-10 hidden md:flex items-center justify-center w-24 h-24 -ml-12 -mt-12 rounded-full text-[#E1E0CC] text-sm font-medium"
+              className="pointer-events-none absolute left-0 top-0 z-10 hidden lg:flex items-center justify-center w-24 h-24 -ml-12 -mt-12 rounded-full text-[#E1E0CC] text-sm font-medium"
               style={{ x, y, background: '#8A2212' }}
               animate={{ scale: hover !== null ? 1 : 0, opacity: hover !== null ? 1 : 0 }}
               transition={{ duration: 0.25, ease }}

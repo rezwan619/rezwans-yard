@@ -64,7 +64,7 @@ export default function Footer() {
             transition={{ duration: 0.8, ease: [0.16, 1, 0.3, 1] }}
             className="grid grid-cols-12 gap-6 md:gap-8 pb-12 md:pb-16 border-b border-[#E1E0CC]/20"
           >
-            <div className="col-span-12 md:col-span-7">
+            <div className="col-span-12 lg:col-span-7">
               <p className="text-[#E1E0CC]/75 text-sm uppercase tracking-[0.25em] mb-4">
                 Have something to ship?
               </p>
@@ -79,7 +79,7 @@ export default function Footer() {
                 love.
               </h2>
             </div>
-            <div className="col-span-12 md:col-span-5 md:pt-4 flex flex-col gap-4">
+            <div className="col-span-12 lg:col-span-5 lg:pt-4 flex flex-col gap-4">
               <a
                 href="mailto:rezwannahid1996@gmail.com"
                 className="group inline-flex items-center gap-2 hover:gap-3 transition-all bg-primary rounded-full pl-5 sm:pl-6 pr-1.5 py-1.5 self-start"
@@ -102,7 +102,7 @@ export default function Footer() {
             </div>
           </motion.div>
 
-          <div className="grid grid-cols-12 gap-6 md:gap-8 pt-10 md:pt-12 items-end">
+          <div className="grid grid-cols-12 gap-x-6 gap-y-10 md:gap-8 pt-10 md:pt-12 items-start md:items-end">
             <div className="col-span-12 md:col-span-5">
               <p
                 className="text-3xl sm:text-4xl md:text-5xl font-medium tracking-[-0.04em]"
@@ -123,12 +123,12 @@ export default function Footer() {
               <p className="text-[#E1E0CC]/70 text-sm uppercase tracking-[0.25em] mb-4">
                 Sitemap
               </p>
-              <ul className="space-y-2">
+              <ul className="space-y-1">
                 {NAV.map((n) => (
                   <li key={n.label}>
                     <a
                       href={n.href}
-                      className="text-primary text-sm hover:text-white transition-colors"
+                      className="inline-block py-1 text-primary text-[15px] md:text-sm hover:text-white transition-colors"
                     >
                       {n.label}
                     </a>
@@ -141,14 +141,14 @@ export default function Footer() {
               <p className="text-[#E1E0CC]/70 text-sm uppercase tracking-[0.25em] mb-4">
                 Elsewhere
               </p>
-              <ul className="space-y-2">
+              <ul className="space-y-1">
                 {LINKS.map((l) => (
                   <li key={l.label}>
                     <a
                       href={l.href}
                       target="_blank"
                       rel="noreferrer"
-                      className="text-primary text-sm hover:text-white transition-colors inline-flex items-center gap-1.5 group"
+                      className="py-1 text-primary text-[15px] md:text-sm hover:text-white transition-colors inline-flex items-center gap-1.5 group"
                     >
                       {l.label}
                       <ArrowUpRight className="w-3.5 h-3.5 opacity-60 group-hover:opacity-100 transition-opacity" />

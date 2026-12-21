@@ -18,6 +18,10 @@ export interface Project {
   outcome?: string
 }
 
+/* the full design file, shown at the end of the work section */
+export const FIGMA_URL =
+  'https://www.figma.com/design/75wfIuNcOhQWAjq9f75Pa2/Design-Share?node-id=278-5654&t=Wg43rTOF3J7AhuE8-1'
+
 export const PROJECTS: Project[] = [
   {
     id: 'snaap',
