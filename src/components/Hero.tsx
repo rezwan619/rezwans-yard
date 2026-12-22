@@ -219,7 +219,7 @@ export default function Hero() {
           initial={{ y: 16, opacity: 0 }}
           animate={{ y: 0, opacity: 1 }}
           transition={{ duration: 0.8, delay: 0.6, ease }}
-          className="hidden desk:block absolute left-14 bottom-12 max-w-[13rem] 2xl:max-w-xs"
+          className="hidden desk:block absolute z-10 left-14 bottom-12 w-max max-w-[13rem] xl:max-w-[18.5rem]"
         >
           <p className="text-[#E1E0CC]/80 text-[13px] md:text-sm leading-relaxed">
             AI-native product designer. Mobile-first UX, working prototypes built
